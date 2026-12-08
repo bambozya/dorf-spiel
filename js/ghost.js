@@ -8,7 +8,7 @@ let GHOST = false,
   GHOSTLAST = null,
   GHOSTT = 0;
 
-function toggleGhost() {
+function toggleGhost(quiet) {
   GHOST = !GHOST;
   if (GHOST) {
     if (player.mount) dismount();
@@ -31,7 +31,7 @@ function toggleGhost() {
           }
         }
     }
-    toast('Du bist wieder ein Mensch.');
+    if (!quiet) toast('Du bist wieder ein Mensch.');
   }
 }
 

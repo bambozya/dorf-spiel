@@ -888,6 +888,7 @@ function update(dt) {
   snowTick(dt);
   rideTick(dt);
   ghostTick(dt);
+  if (!scene) CMDBACK = null; // wieder im Dorf: #disconnect muss niemanden mehr zurückbringen
   floats.forEach((f) => (f.t += dt));
   floats = floats.filter((f) => f.t < 1.6);
   netTick(dt);

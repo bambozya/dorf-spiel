@@ -1,8 +1,50 @@
 // ================= Befehle =================
 // Der Knopf „Befehle“ öffnet ein Eingabefeld für Abkürzungen wie #Geheimraum, #Polarwelt,
-// .bet, *markierung und %Markt(Name). Die Liste der Befehle sieht nur der Admin.
+// .bet, *markierung und %Markt(Name). #disconnect hebt alle Befehle wieder auf.
+// Die Liste der Befehle sieht nur der Admin.
 
 let MARKALL = false;
+// Wo man vor dem ersten Befehl war, der einen woandershin bringt (für #disconnect).
+// Wird gelöscht, sobald man wieder draußen im Dorf ist (siehe update in logic.js).
+let CMDBACK = null;
+
+function cmdRemember() {
+  if (CMDBACK) return;
+  CMDBACK = scene ? { x: scene.outX, y: scene.outY } : { x: player.x, y: player.y };
+}
+
+// #disconnect: Geist aus, Markierung aus, Fenster zu und zurück dorthin,
+// wo man vor #Geheimraum, #Polarwelt oder .bet war.
+function cmdDisconnect() {
+  if (FIGHT.on) return toast('Mitten im Kampf geht das nicht.');
+  const done = [];
+  if (scene && CMDBACK) {
+    if (player.sleep) wake();
+    if (RIDE) RIDE = null;
+    const b = CMDBACK;
+    cmdLeave();
+    player.x = b.x;
+    player.y = b.y;
+    player.face = 'down';
+    player.ang = player.rang = Math.PI / 2;
+    done.push('zurück an deinem alten Platz');
+  }
+  CMDBACK = null;
+  if (MARKALL) {
+    MARKALL = false;
+    setView('normal');
+    done.push('Markierung aus');
+  }
+  if (GHOST) {
+    toggleGhost(true);
+    done.push('kein Geist mehr');
+  }
+  closeModal();
+  toast(
+    done.length ? `<b>Alle Befehle aufgehoben:</b> ${done.join(', ')}.` : 'Es ist gerade kein Befehl aktiv.',
+    4000,
+  );
+}
 
 function cmdFree() {
   if (FIGHT.on) return 'Mitten im Kampf geht das nicht.';
@@ -128,12 +170,13 @@ function runCommand(raw) {
   const t = (raw || '').trim(),
     l = t.toLowerCase().replace(/\s+/g, ' ');
   if (!t) return;
+  if (l === '#disconnect') return cmdDisconnect();
   const busy = l.startsWith('*markierung') || l === 'nerviger geist' ? null : cmdFree();
   if (busy) return toast(busy);
-  if (l === '#geheimraum') return (closeModal(), cmdPortal());
+  if (l === '#geheimraum') return (closeModal(), cmdRemember(), cmdPortal());
   if (l === 'nerviger geist') return (closeModal(), toggleGhost());
-  if (l === '#polarwelt') return (closeModal(), cmdLeave(), enterPolar());
-  if (l === '.bet' || l === '.bett') return (closeModal(), cmdBed());
+  if (l === '#polarwelt') return (closeModal(), cmdRemember(), cmdLeave(), enterPolar());
+  if (l === '.bet' || l === '.bett') return (closeModal(), cmdRemember(), cmdBed());
   if (l === '*markierung') return (closeModal(), cmdMark());
   const m = t.match(/^%\s*markt\s*(?:\(\s*(.*?)\s*\)|\s+(.+))?\s*$/i);
   if (m) return cmdMarket((m[1] || m[2] || '').trim());
@@ -147,7 +190,7 @@ function openCommands() {
     if (d && d.by && !names.includes(d.by)) names.push(d.by);
   }
   openModal(`<h2>Befehle</h2><div class="codebox"><input id="cmdin" autocomplete="off" maxlength="40" placeholder="Befehl eingeben"><button class="go" id="cmdok">Los</button><button id="cls">Schließen</button></div>
-  ${isAdmin ? `<dl class="cmdl"><dt>#Geheimraum</dt><dd>Direkt zum Portal, dann nur noch den Code eingeben.</dd><dt>#Polarwelt</dt><dd>Direkt in die Polarwelt.</dd><dt>.bet</dt><dd>Direkt an dein Bett in deinem Haus.</dd><dt>*markierung</dt><dd>Karte öffnen, alle Online-Spieler groß mit Namen markiert.</dd><dt>%Markt</dt><dd>Deinen eigenen Stand öffnen und Angebote auslegen.</dd><dt>%Markt(Name)</dt><dd>Den Stand dieser Person besuchen und tauschen.${names.length ? ' Stände: ' + names.map((n) => '<b>' + esc(n) + '</b>').join(', ') + '.' : ''}</dd></dl>` : ''}`);
+  ${isAdmin ? `<dl class="cmdl"><dt>#Geheimraum</dt><dd>Direkt zum Portal, dann nur noch den Code eingeben.</dd><dt>#Polarwelt</dt><dd>Direkt in die Polarwelt.</dd><dt>.bet</dt><dd>Direkt an dein Bett in deinem Haus.</dd><dt>*markierung</dt><dd>Karte öffnen, alle Online-Spieler groß mit Namen markiert.</dd><dt>%Markt</dt><dd>Deinen eigenen Stand öffnen und Angebote auslegen.</dd><dt>%Markt(Name)</dt><dd>Den Stand dieser Person besuchen und tauschen.${names.length ? ' Stände: ' + names.map((n) => '<b>' + esc(n) + '</b>').join(', ') + '.' : ''}</dd><dt>#disconnect</dt><dd>Alle Befehle aufheben: kein Geist mehr, Markierung aus und zurück dorthin, wo du vor dem Befehl warst.</dd></dl>` : ''}`);
   const ci = $('cmdin');
   setTimeout(() => {
     try {
