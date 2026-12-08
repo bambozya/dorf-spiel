@@ -460,6 +460,7 @@ function personParts(L, phase, opt) {
 }
 
 function horseParts(h, phase) {
+  if (WINTER) return deerParts(h, phase);
   const sw = phase ? Math.sin(phase) * 0.55 : 0,
     B = h.body,
     M = h.mane,

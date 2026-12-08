@@ -28,6 +28,12 @@ function blocked(x, y, g) {
 }
 
 function moveBody(o, dx, dy, g) {
+  if (GHOST && o === player) {
+    const G2 = g || curG();
+    o.x = Math.max(0.5, Math.min(G2.w - 0.5, o.x + dx));
+    o.y = Math.max(0.6, Math.min(G2.h - 0.3, o.y + dy));
+    return;
+  }
   AIR = o === player && player.jz > 14;
   if (dx && !blocked(o.x + dx, o.y, g)) o.x += dx;
   if (dy && !blocked(o.x, o.y + dy, g)) o.y += dy;
@@ -36,6 +42,10 @@ function moveBody(o, dx, dy, g) {
 
 // Springen
 function jump() {
+  if (RACE.car >= 0) {
+    raceTap();
+    return;
+  }
   if (
     player.jz > 0 ||
     player.sit ||
@@ -190,7 +200,10 @@ function interactions() {
       act: unlockHarbor,
     });
     L.push({ x: 9.3, y: 4.5, r: 1.8, text: `Hafen freischalten (${HARBOR_COST} Münzen)`, act: unlockHarbor });
-  } else L.push({ x: 3.8, y: 4.75, r: 1.3, text: 'Ins Ruderboot steigen: aufs Meer fahren', act: enterSea });
+  } else {
+    L.push({ x: 3.8, y: 4.75, r: 1.3, text: 'Ins Ruderboot steigen: aufs Meer fahren', act: enterSea });
+    if (WINTER) L.push({ x: 3.8, y: 3.15, r: 1.2, text: 'Überfahrt Polarwelt', act: enterPolar });
+  }
   if (state.bridge)
     L.push({
       x: TAILOR.x + 2.5,
@@ -451,7 +464,7 @@ function findCur() {
     bd = 1;
   for (const it of interactions()) {
     let d = Math.hypot(it.x - player.x, it.y - player.y) / (it.r + 0.8);
-    if (view === '3d' && !(scene && scene.sea) && it.r < 50) {
+    if (view === '3d' && !(scene && (scene.sea || scene.polar)) && it.r < 50) {
       const ax = it.x - player.x,
         ay = it.y - player.y,
         l = Math.hypot(ax, ay) || 1;
@@ -696,7 +709,7 @@ function update(dt) {
     mx += joy.x;
     my += joy.y;
   }
-  if (view === '3d' && !(scene && scene.sea)) {
+  if (view === '3d' && !(scene && (scene.sea || scene.polar))) {
     let turn = 0,
       fw = 0,
       sf = 0;
@@ -871,6 +884,10 @@ function update(dt) {
   adminTick();
   jumpTick(dt);
   fightTick(dt);
+  raceTick(dt);
+  snowTick(dt);
+  rideTick(dt);
+  ghostTick(dt);
   floats.forEach((f) => (f.t += dt));
   floats = floats.filter((f) => f.t < 1.6);
   netTick(dt);

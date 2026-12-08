@@ -16,7 +16,7 @@ function setC(h, m) {
 }
 const WK = new Uint8Array(MAP_W * MAP_H),
   WV = new Uint8Array(MAP_W * MAP_H);
-const HK = [0, 2.2, 2.6, 2.0, 1.6, 0.6, 0.6, 0.7, 2.0, 1.15];
+const HK = [0, 2.2, 2.6, 2.0, 1.6, 0.6, 0.6, 0.7, 2.0, 1.15, 1.3];
 const AOM = new Uint8Array(MAP_W * MAP_H),
   FACEL = { s: 1, w: 0.9, e: 0.74, n: 0.62 };
 
@@ -102,6 +102,14 @@ function build3D() {
   r(WELL.x, WELL.y, 2, 2, 7, 0);
   r(WELL2.x, WELL2.y, 2, 2, 7, 0);
   PSTALLS.forEach((s) => r(s.x, s.y, 2, 1, 6, 0));
+  if (WINTER) {
+    for (let x = GH.x0; x <= GH.x1; x++)
+      for (const y of [GH.y0, GH.y1])
+        if (!GH.doors.some((d) => d[0] === x && d[1] === y)) r(x, y, 1, 1, 10, 0);
+    for (let y = GH.y0; y <= GH.y1; y++)
+      for (const x of [GH.x0, GH.x1])
+        if (!GH.doors.some((d) => d[0] === x && d[1] === y)) r(x, y, 1, 1, 10, 0);
+  }
   STALLS2.forEach((s) => r(s.x, s.y, 2, 1, 6, 0));
   for (const n in GARAGES) if (hasGarage(+n)) r(GARAGES[n].x, GARAGES[n].y, 3, 2, 9, +n);
   aoMask(WK, MAP_W, MAP_H, (t) => WK[t] && HK[WK[t]] >= 1.5, AOM);
@@ -183,21 +191,35 @@ const FTOP = {
 
 function prep3D(m) {
   if (m.K) return;
-  m.AOM = new Uint8Array(IW * IH);
-  m.K = new Uint8Array(IW * IH);
-  m.OI = new Int16Array(IW * IH).fill(-1);
+  const MW = m.w,
+    MN = m.w * m.h;
+  m.AOM = new Uint8Array(MN);
+  m.K = new Uint8Array(MN);
+  m.OI = new Int16Array(MN).fill(-1);
   m.FC = [];
-  for (let i = 0; i < IW * IH; i++) {
+  for (let i = 0; i < MN; i++) {
     if (m.T[i] === 0) m.K[i] = 20;
     m.FC[i] = rgb(
-      ['#6b4f3a', '#d4a06a', '#efe8d8', '#cfe6ef', '#b98450', '#c4a060', '#1f6f9e', '#3d4a52'][m.T[i]] ||
+      [
         '#6b4f3a',
+        '#d4a06a',
+        '#efe8d8',
+        '#cfe6ef',
+        '#b98450',
+        '#c4a060',
+        '#1f6f9e',
+        '#3d4a52',
+        '#eef3f8',
+        '#9a9a9a',
+        '#4b4b4f',
+        '#8c8c8c',
+      ][m.T[i]] || '#6b4f3a',
     );
   }
   m.objs.forEach((o, oi) => {
     for (let j = o.y; j < o.y + o.h; j++)
       for (let i = o.x; i < o.x + o.w; i++) {
-        const t = j * IW + i;
+        const t = j * MW + i;
         if (o.k === 'rug' && !(i === o.x || i === o.x + o.w - 1 || j === o.y || j === o.y + o.h - 1))
           m.FC[t] = rgb(o.c);
         else if (o.k === 'rug') m.FC[t] = rgb(shade(o.c, 30));
@@ -208,12 +230,17 @@ function prep3D(m) {
         }
       }
   });
-  aoMask(m.K, IW, IH, (t) => m.K[t] === 20 || (m.K[t] === 21 && FURN[m.objs[m.OI[t]].k][0] >= 1.5), m.AOM);
+  aoMask(m.K, m.w, m.h, (t) => m.K[t] === 20 || (m.K[t] === 21 && FURN[m.objs[m.OI[t]].k][0] >= 1.5), m.AOM);
 }
 
 function wallCol(k, ti, face, wc, u, v, m) {
-  const tx = ti % (m ? IW : MAP_W),
-    ty = (ti / (m ? IW : MAP_W)) | 0,
+  if (k === 10) {
+    const fr = (wc * 4) % 1 < 0.07 || v > 0.93 || v < 0.05;
+    setC(fr ? '#c9d1da' : v > 0.8 ? '#eef3f7' : '#a9d8ea', fr ? 1 : 0.82 + 0.22 * v);
+    return;
+  }
+  const tx = ti % (m ? m.w : MAP_W),
+    ty = (ti / (m ? m.w : MAP_W)) | 0,
     nt = night();
   if (k === 9) {
     const n = WV[ti],
@@ -442,6 +469,10 @@ function wallCol(k, ti, face, wc, u, v, m) {
     );
     return;
   }
+  if (k === 20 && scene && scene.map.special) {
+    setC(face === 'n' || face === 's' ? '#8a8a8a' : '#757575', 0.9 + v * 0.15);
+    return;
+  }
   if (k === 20 && scene && scene.map.cave) {
     const W2 = wc + tx * 1.7 + ty * 0.9,
       n =
@@ -563,7 +594,7 @@ const walkFrame = (ph) =>
     : (Math.floor((((ph % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8) + 1;
 const sprTree = (t) =>
   mkSpr(
-    'tree' + (t.id % 3) + (t.apple ? 1 : 0),
+    (WINTER ? 'xtree' : 'tree') + (t.id % 3) + (t.apple ? 1 : 0) + (WINTER ? '_' + (t.id % 7) : ''),
     64,
     100,
     (c) => {
@@ -677,8 +708,8 @@ function render3D() {
   const inside = !!scene,
     m = inside ? scene.map : null;
   if (m) prep3D(m);
-  const gw = inside ? IW : MAP_W,
-    gh = inside ? IH : MAP_H;
+  const gw = inside ? scene.map.w : MAP_W,
+    gh = inside ? scene.map.h : MAP_H;
   const px = player.x,
     py = player.y - 0.12,
     dX = Math.cos(player.ang),
@@ -699,9 +730,23 @@ function render3D() {
     nt = night();
   const MAXD = inside ? 24 : 30;
   // Himmel / Decke
-  const cave = inside && scene && scene.map.cave,
-    skyT = cave ? rgb('#14191c') : inside ? rgb('#e9dfcc') : rgb('#5fb2ea'),
-    skyB = cave ? rgb('#283035') : inside ? rgb('#d9cdb6') : rgb('#d6eeff'),
+  const cave = inside && scene && (scene.map.cave || scene.map.special),
+    skyT =
+      inside && scene.map.special
+        ? rgb('#b5b5b5')
+        : cave
+          ? rgb('#14191c')
+          : inside
+            ? rgb('#e9dfcc')
+            : rgb('#5fb2ea'),
+    skyB =
+      inside && scene.map.special
+        ? rgb('#8c8c8c')
+        : cave
+          ? rgb('#283035')
+          : inside
+            ? rgb('#d9cdb6')
+            : rgb('#d6eeff'),
     nT = rgb('#070b22'),
     nB = rgb('#1d2552'),
     ni = inside ? 0 : Math.min(1, nt / 0.55);
@@ -845,9 +890,15 @@ function render3D() {
         ty = Math.floor(fy);
       let r, g, b;
       if (tx < 0 || ty < 0 || tx >= gw || ty >= gh) {
-        r = 60;
-        g = 110;
-        b = 50;
+        if (inside && scene.map.special) {
+          r = r2g;
+          g = r2g;
+          b = r2g;
+        } else {
+          r = 60;
+          g = 110;
+          b = 50;
+        }
       } else {
         const ti = ty * gw + tx;
         let c,
@@ -855,6 +906,9 @@ function render3D() {
         if (inside) {
           c = m.FC[ti];
           const t = m.T[ti];
+          if (m.special && t !== 0) {
+            c = t === 11 ? PLOT3 : onTrack(fx, fy) ? ASPH3 : GREY3;
+          }
           if (t === 7) {
             mul =
               0.78 +
@@ -977,7 +1031,7 @@ function render3D() {
       put(x, y, CC[0] * sh * ao, CC[1] * sh * ao, CC[2] * sh * ao, fa0);
     }
     let ymin = Math.max(0, Math.floor(yTop));
-    const R = rgb(G2.roof);
+    const R = rgb(WINTER ? '#eef3f7' : G2.roof);
     for (let t = d1 + 0.004; t < tExit && ymin > 0; t += Math.max(0.025, t * 0.012)) {
       const sx = px + rx * t,
         sy = py + ry * t,
@@ -1259,6 +1313,7 @@ function render3D() {
   const sid = sceneId();
   for (const o of others.values()) {
     if (o.sc !== sid || o.sl) continue;
+    if (o.gh) continue;
     if (inGrotto() && o.mt === '') {
       add(o.x, o.y, sprFighter(o.lk, o.rang ?? o.a ?? FACEANG[o.f], o.mv ? o.phase : null, o.sw ? 3 : 0));
       continue;
@@ -1274,6 +1329,10 @@ function render3D() {
     );
   }
   if (inside && scene.floor === 'tl') addTailorSprites3D(add);
+  if (inside && scene.special) {
+    addRaceSprites3D(add);
+    addPlotSprites3D(add);
+  }
   if (inside && scene.map.cave)
     for (const o of scene.map.objs)
       if (o.k === 'torch') {
@@ -1419,11 +1478,76 @@ function drawDots(c, s) {
     }
   };
   const sid = sceneId();
-  for (const o of others.values()) if (o.sc === sid) dot(o.x, o.y, '#3d6fb0', o.nm || 'Jemand', false);
+  if (MARKALL && !scene) {
+    const big = (x, y, nm, sub, col) => {
+      const X = x * TILE,
+        Y = y * TILE,
+        R = 16 / s,
+        F = 26 / s;
+      c.fillStyle = col;
+      c.globalAlpha = 0.3;
+      c.beginPath();
+      c.arc(X, Y, R * (1.7 + Math.sin(now * 4) * 0.3), 0, 7);
+      c.fill();
+      c.globalAlpha = 1;
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(X, Y, R + 3 / s, 0, 7);
+      c.fill();
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(X, Y, R, 0, 7);
+      c.fill();
+      c.font = `bold ${F}px "Nunito", sans-serif`;
+      let tw = c.measureText(nm).width + 16 / s;
+      if (sub) {
+        c.font = `${F * 0.55}px "Nunito", sans-serif`;
+        tw = Math.max(tw, c.measureText(sub).width + 16 / s);
+        c.font = `bold ${F}px "Nunito", sans-serif`;
+      }
+      const bh = F * 1.35 + (sub ? F * 0.7 : 0),
+        by = Y - R - bh - 8 / s;
+      c.fillStyle = col;
+      c.fillRect(X - tw / 2 - 3 / s, by - 3 / s, tw + 6 / s, bh + 6 / s);
+      c.fillStyle = 'rgba(20,14,8,.88)';
+      c.fillRect(X - tw / 2, by, tw, bh);
+      c.fillStyle = '#fff';
+      c.fillText(nm, X, by + F * 1.05);
+      if (sub) {
+        c.font = `${F * 0.55}px "Nunito", sans-serif`;
+        c.fillStyle = '#ffe08a';
+        c.fillText(sub, X, by + F * 1.85);
+      }
+      c.font = `bold ${fs}px "Nunito", sans-serif`;
+    };
+    const PAL = ['#3fa7d6', '#ffd23f', '#3f9a3a', '#8a5cd6', '#f26b1d', '#d94f7a', '#2fbfa5', '#ffffff'];
+    let k = 0;
+    for (const o of others.values()) {
+      if (o.gh) continue;
+      let x = o.x,
+        y = o.y,
+        sub = '';
+      const hm = /^h(\d+)f/.exec(o.sc || '');
+      if (o.sc !== 'out') {
+        const h = hm && HOUSES.find((q) => q.n === +hm[1]);
+        if (h) {
+          x = h.x + h.w / 2;
+          y = h.y + h.h / 2;
+          sub = 'im Haus ' + h.n;
+        } else continue;
+      }
+      big(x, y, (o.nm || 'Jemand').slice(0, 14), sub, PAL[k++ % PAL.length]);
+    }
+    dot(player.x, player.y, '#e5484d', state.name || 'Du', true);
+    return;
+  }
+  for (const o of others.values())
+    if (o.sc === sid && !o.gh) dot(o.x, o.y, '#3d6fb0', o.nm || 'Jemand', false);
   dot(player.x, player.y, '#e5484d', state.name || 'Du', true);
 }
 
 function setView(v) {
+  if (v !== 'map') MARKALL = false;
   view = v;
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
   if (v !== '3d' && document.pointerLockElement === cv && document.exitPointerLock)
@@ -1437,8 +1561,21 @@ function setView(v) {
 }
 
 function render() {
-  if (view === '3d' && !(scene && scene.sea)) render3D();
+  if (view === '3d' && !(scene && (scene.sea || scene.polar))) render3D();
   else world();
+  if (WINTER) drawSnowfall();
+  drawSnowSplat();
+  if (view === 'map' && scene && scene.nomap) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#6f6f6f';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#d8d8d8';
+    ctx.font = `bold ${Math.round(cv.height / 22)}px "Pixelify Sans", monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Diesen Ort gibt es auf keiner Karte.', cv.width / 2, cv.height / 2);
+    ctx.restore();
+  }
 }
 
 // Mit der Maus umsehen: ins Bild klicken (Maus wird gefangen, Esc gibt sie frei) oder mit gedrückter Taste ziehen

@@ -75,7 +75,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'n') {
-    attack();
+    if (GHOST) {
+      ghostSwing();
+      return;
+    }
+    if (!snowThrow()) attack();
     return;
   }
   if (k === 'v') {

@@ -278,6 +278,8 @@ function workTick(dt) {
     }
     if (t >= w.dur) {
       player.work = null;
+      if (!scene && Math.abs(w.wx - (WELL.x + 1)) < 0.1 && Math.abs(w.wy - (WELL.y + 1)) < 0.1)
+        countWellDrink();
       toast(
         pick(
           [

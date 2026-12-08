@@ -104,7 +104,15 @@ function netTick(dt) {
     o.hp = num(pr.hp, 0, 100);
     o.sw = pr.sw === 1;
     o.lost = typeof pr.lost === 'string' ? pr.lost : null;
+    o.car = pr.car === 0 || pr.car === 1 ? pr.car : -1;
+    o.cc = okCol(pr.cc) ? pr.cc : null;
+    o.rp = num(pr.rp, 0, 100000) || 0;
+    o.rr = pr.rr === 1;
+    o.bet = num(pr.bet, 0, 1000) || 0;
     fightIncoming(p, o);
+    snowIncoming(p.peer, o, pr);
+    o.gh = pr.gh === 1;
+    ghostIncoming(o, pr);
     o.mv = pr.mv === 1;
     o.si = pr.si === 1;
     o.jz = num(pr.jz, 0, 200) || 0;
@@ -181,6 +189,19 @@ function netTick(dt) {
     }
     if (FIGHT.hit) p.hit = FIGHT.hit;
     if (LOSTTO && Date.now() < LOSTTO.until) p.lost = LOSTTO.peer;
+    if (GHOST) {
+      p.gh = 1;
+      if (GHOSTSW >= 0) p.sw = 1;
+    }
+    if (GHOSTLAST && now - GHOSTT < 4) p.gk = GHOSTLAST;
+    if (scene && scene.polar && SNOWB.last && now - SNOWB.lastT < 4) p.sb = SNOWB.last;
+    if (RACE.car >= 0) {
+      p.car = RACE.car;
+      p.cc = myCarColor();
+      p.rp = Math.round(RACE.dist * 10) / 10;
+      p.rr = RACE.ready ? 1 : 0;
+      p.bet = RACE.bet;
+    }
     if (FIGHT.sw >= 0) p.sw = 1;
     const s = JSON.stringify(p);
     if (s !== lastPres) {

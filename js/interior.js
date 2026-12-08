@@ -503,6 +503,7 @@ function rest() {
 }
 
 function enterHouse(h) {
+  if (!LOCKDB || isResident(h.n)) state.homeHouse = h.n;
   scene = { house: h, floor: 0, map: buildInterior(h, 0), outX: h.x + 3, outY: h.y + h.h + 0.6 };
   player.x = 10.5;
   player.y = 11.9;
@@ -558,6 +559,28 @@ function drawFurn(c, o) {
   if (TAILOR_KINDS.has(o.k)) return drawTailorObj(c, o);
   if (o.k === 'isle' || o.k === 'searock' || o.k === 'buoy' || o.k === 'shoal' || o.k === 'dock')
     return drawSeaObj(c, o);
+  if (o.k === 'portalring' || o.k === 'portalback' || o.k === 'codepad') return drawPortalObj(c, o);
+  if (o.k === 'betmachine' || o.k === 'racesign') return drawRaceObj(c, o);
+  if (o.k === 'bpshop') return drawBpShop(c, o);
+  if (
+    o.k === 'igloo' ||
+    o.k === 'icerock' ||
+    o.k === 'penguin' ||
+    o.k === 'polarsign' ||
+    o.k === 'polarboat' ||
+    o.k === 'spine' ||
+    o.k === 'snowman' ||
+    o.k === 'campfire' ||
+    o.k === 'logseat' ||
+    o.k === 'sled' ||
+    o.k === 'bear' ||
+    o.k === 'drift' ||
+    o.k === 'fishhole' ||
+    o.k === 'floe' ||
+    o.k === 'icelake' ||
+    o.animal
+  )
+    return drawPolarObj(c, o);
   if (
     o.k === 'cpool' ||
     o.k === 'crystal' ||
@@ -1102,6 +1125,7 @@ function nameTag(c, x, y, nm) {
 function drawOther(c, o) {
   const fx = o.x * TILE,
     fy = o.y * TILE - (o.jz || 0);
+  if (o.gh) return;
   if (o.jz > 0) {
     c.fillStyle = 'rgba(0,0,0,.2)';
     c.beginPath();
@@ -1162,7 +1186,7 @@ function drawInterior() {
   camX = Math.round(tx * k) / k;
   camY = Math.round(ty * k) / k;
   c.setTransform(k, 0, 0, k, -camX * k, -camY * k);
-  c.fillStyle = m.sea ? '#1f6f9e' : m.cave ? '#151a1d' : '#2a2018';
+  c.fillStyle = m.sea || m.polar ? '#1f6f9e' : m.cave ? '#151a1d' : '#2a2018';
   c.fillRect(camX, camY, vw, vh);
   if (m.sea) {
     const g = c.createRadialGradient(
@@ -1181,9 +1205,13 @@ function drawInterior() {
   }
   for (let j = 0; j < m.h; j++)
     for (let i = 0; i < m.w; i++) {
-      const t = m.T[j * IW + i],
+      const t = m.T[j * m.w + i],
         X = i * TILE,
         Y = j * TILE;
+      if (m.special) {
+        drawSpecialTile(c, X, Y, i, j, m);
+        continue;
+      }
       if (t === 0 && m.cave) {
         const h = hh(i, j);
         c.fillStyle = '#1f2529';
@@ -1199,7 +1227,7 @@ function drawInterior() {
         c.fillRect(X, Y, TILE + 0.6, TILE + 0.6);
         c.fillStyle = '#8a6a4e';
         c.fillRect(X, Y, TILE + 0.6, 5);
-        if (j < m.h - 1 && m.T[(j + 1) * IW + i] !== 0) {
+        if (j < m.h - 1 && m.T[(j + 1) * m.w + i] !== 0) {
           c.fillStyle = scene.floor ? '#e8dcc8' : '#efe1c3';
           c.fillRect(X, Y + 8, TILE + 0.6, 24);
           c.fillStyle = 'rgba(120,90,60,.12)';
@@ -1229,6 +1257,8 @@ function drawInterior() {
         c.fillRect(X + 15, Y, 2, TILE);
       } else if (t === 6) {
         drawSeaTile(c, X, Y, i, j);
+      } else if (t === 8) {
+        drawPolarTile(c, X, Y, i, j);
       } else if (t === 7) {
         const h = hh(i, j);
         c.fillStyle = '#3e4950';
@@ -1272,6 +1302,10 @@ function drawInterior() {
         c.fillRect(X, Y + 15, TILE, 2);
       }
     }
+  const D0 = [];
+  if (m.special) drawRaceTrack(c);
+  if (m.special) drawPlots(c, D0);
+  if (m.polar) drawPolarGround(c, m);
   m.objs.filter((o) => o.k === 'rug').forEach((o) => drawFurn(c, o));
   m.labels.forEach(([x, y, t]) => {
     c.font = 'bold 11px "Nunito", sans-serif';
@@ -1282,7 +1316,7 @@ function drawInterior() {
     c.textAlign = 'left';
     c.fillText(t, x * TILE + 4, y * TILE + 11);
   });
-  const D = [];
+  const D = D0;
   m.objs.forEach((o) => {
     if (o.k !== 'rug') D.push([o.k === 'stairs' || o.k === 'door' ? -1 : o.y + o.h, () => drawFurn(c, o)]);
   });
@@ -1290,8 +1324,31 @@ function drawInterior() {
     late = [];
   for (const o of others.values())
     if (o.sc === sid) {
+      if (m.special && o.car >= 0) {
+        D.push([
+          o.y,
+          () => {
+            drawRaceCar(c, o.x * TILE, o.y * TILE, o.a || 0, o.cc || CAR_DEFAULT[o.car], o.lk && o.lk.shirt);
+            nameTag(c, o.x * TILE, o.y * TILE - 22, o.nm || '');
+          },
+        ]);
+        continue;
+      }
       if (o.sl) late.push(() => drawOther(c, o));
-      else D.push([o.y, () => drawOther(c, o)]);
+      else D.push([o.y + (o.gh ? 99 : 0), () => drawOther(c, o)]);
+    }
+  if (m.special)
+    for (let i = 0; i < 2; i++) {
+      const tk = carTaken(i);
+      if (tk === 'me' || tk === 'other') continue;
+      const p = carPos(i, tk === 'bot' ? RACE.bot.dist : 0);
+      D.push([
+        p.y,
+        () => {
+          drawRaceCar(c, p.x * TILE, p.y * TILE, p.ang, CAR_DEFAULT[i], tk === 'bot' ? '#9aa3ab' : '#555');
+          if (tk === 'bot') nameTag(c, p.x * TILE, p.y * TILE - 22, 'Bot');
+        },
+      ]);
     }
   if (player.sleep)
     late.push(() => {
@@ -1307,6 +1364,14 @@ function drawInterior() {
           ang: Math.PI / 2,
         });
         nameTag(c, player.x * TILE, player.y * TILE - 40, state.name);
+      },
+    ]);
+  else if (m.special && RACE.car >= 0)
+    D.push([
+      player.y,
+      () => {
+        drawRaceCar(c, player.x * TILE, player.y * TILE, player.ang, myCarColor(), state.look.shirt);
+        nameTag(c, player.x * TILE, player.y * TILE - 22, state.name);
       },
     ]);
   else if (m.sea) {
@@ -1327,7 +1392,15 @@ function drawInterior() {
       },
     ]);
     if (fsh) D.push([player.y + 0.05, () => drawFishLine(c)]);
-  } else
+  } else if (GHOST)
+    D.push([
+      player.y + 99,
+      () => {
+        drawGhost(c, player.x * TILE, player.y * TILE, player.rang, GHOSTSW >= 0);
+        nameTag(c, player.x * TILE, player.y * TILE - 52, state.name);
+      },
+    ]);
+  else
     D.push([
       player.y,
       () => {
@@ -1372,6 +1445,7 @@ function drawInterior() {
   D.sort((a, b) => a[0] - b[0]);
   for (const d of D) d[1]();
   late.forEach((f) => f());
+  if (m.polar) drawPolarAir(c);
   if (carry) {
     const [x, y] = carryTarget(),
       o = carry.o,
@@ -1424,7 +1498,44 @@ function interiorInteractions() {
   if (player.sit) return [{ x: player.x, y: player.y, r: 99, text: 'Aufstehen (Leertaste)', act: standUp }];
   if (buildMode || carry) return buildInteractions().map((i) => Object.assign(i, { key: 'P' }));
   if (FIGHT.on) return [];
-  return scene.map.objs
+  if (scene.special && RACE.car >= 0)
+    return [
+      {
+        x: player.x,
+        y: player.y,
+        r: 99,
+        text: RACE.state === 'race' ? 'Leertaste drücken: Gas geben!' : 'Auto-Menü',
+        act: () => {
+          if (RACE.state === 'idle') openCarMenu();
+        },
+      },
+    ];
+  const IL = scene.map.objs
     .filter((o) => o.act)
     .map((o) => ({ x: o.ix, y: o.iy, r: o.r || 1.2, text: o.txt, act: o.act }));
+  if (scene.special) {
+    raceInteractions(IL);
+    plotInteractions(IL);
+    if (RIDE) return [];
+  }
+  if (
+    scene.polar &&
+    !IL.some((it) => Math.hypot(it.x - player.x, it.y - player.y) < it.r + 0.8) &&
+    !scene.map.objs.some(
+      (o) =>
+        o.k === 'icelake' &&
+        Math.hypot((player.x - o.x - o.w / 2) / (o.w / 2), (player.y - o.y - o.h / 2) / (o.h / 2)) < 1,
+    )
+  )
+    IL.push({
+      x: player.x,
+      y: player.y + 0.01,
+      r: 0.3,
+      text:
+        SNOWB.n >= SNOWB.max
+          ? `Schneebälle: ${SNOWB.n}/${SNOWB.max} (N zum Werfen)`
+          : `Schnee aufsammeln (${SNOWB.n}/${SNOWB.max})`,
+      act: snowPick,
+    });
+  return IL;
 }

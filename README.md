@@ -46,6 +46,14 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/house-sync.js` | Häuser für alle: Etagen, Garage, Aussehen, Strom und Wasser werden über den Server abgeglichen |
 | `js/chat.js` | Chat: Gruppenchat für alle und private Gespräche |
 | `js/players.js` | Spielerliste (wer ist online), Schenken und Tauschen zwischen Spielern |
+| `js/tailor.js` | Schneiderei im Marktdorf |
+| `js/winter.js` | Winter (Dezember bis 20. März, oder `?winter=1` / `?winter=0`): Schnee, Weihnachtsbäume, Rentiere, Gewächshaus |
+| `js/portal.js` | Geheimer Raum unter dem Brunnen und die Spezialwelt hinter dem Portal |
+| `js/race.js` | Autorennen in der Spezialwelt, Wettautomat, Autofarben und Tuning |
+| `js/plots.js` | Eigene Gebiete in der Spezialwelt, Bauplan-Laden und Attraktionen |
+| `js/polar.js` | Polarwelt (Boot vom Hafen, nur im Winter) mit Schneeballschlacht |
+| `js/ghost.js` | Der „nervige Geist“ (unsichtbar, schwebt durch Wände) |
+| `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `.bet`, `%Markt(Name)` |
 | `js/moments.js` | Erfolgsmomente und der Fernseher |
 | `js/net.js` | Verbindung zum Spielserver: Passwort-Fenster, Anwesenheit, gemeinsamer Spielstand |
 | `js/main.js` | Start und Spielschleife |
@@ -67,7 +75,7 @@ npx prettier --write "js/*.js" css/style.css
 | ← → / Maus | umschauen (3D) |
 | Leertaste | springen / aufstehen |
 | E | benutzen: Tür, Stand, Bett … |
-| N | mit dem Schwert zuschlagen |
+| N | mit dem Schwert zuschlagen / Schneeball werfen (Polarwelt) |
 | P | Möbel tragen |
 | B | bauen (im Haus) |
 | X | Möbel wegräumen |
@@ -78,4 +86,4 @@ npx prettier --write "js/*.js" css/style.css
 
 ## Hinweis zum Online-Modus
 
-Die Online-Dateien (`online.js`, `online-shared.js`, `player-stalls.js`, `barn-sacks.js`, `ban.js`, `admin.js`) sprechen eine kleine Schnittstelle an: einen Raum mit Anwesenheit, einen Dokumentenspeicher und eine Spieler-Kennung. `js/net.js` stellt sie über unseren Spielserver bereit. In der Claude-Artifact-Umgebung liefert `window.claude` dieselbe Schnittstelle, dann tut `net.js` nichts. Der Chat (Taste C) hat einen Gruppenchat für alle und private Gespräche zwischen zwei Spielern; der Server behält Nachrichten 24 Stunden und löscht sie dann. Oben links steht immer, wer gerade online ist; der Knopf „Spieler“ blendet die Liste aus und ein. Ein Klick auf einen Namen öffnet ein Menü: Münzen oder Sachen aus dem Rucksack schenken, einen Tausch vorschlagen (der andere nimmt an oder lehnt ab; Angebote verfallen nach einer Minute) oder privat schreiben. Der Server reicht Geschenke und Angebote nur weiter, gebucht wird im Browser der beiden Spieler. Was jemand an einem Haus baut, sehen alle: Etagen, Garage (auch ob das Tor offen ist), Aussehen sowie Strom und Wasser liegen als `houses/h<Nummer>` beim Server und werden bei jedem Spieler übernommen. Gebautes geht dabei nie verloren (es gilt immer das Meiste), beim Aussehen gilt die letzte Änderung; Möbel bleiben bei jedem Spieler selbst. Die Uhr gibt der Server vor: ein Tag dauert neun Minuten, und wenn alle, die online sind, im Bett liegen, beginnt sofort der nächste Morgen. Der persönliche Spielstand (Münzen, Rucksack, Haus) wird beim Anmelden vom Server geholt und alle paar Sekunden dorthin gespeichert.
+Die Online-Dateien (`online.js`, `online-shared.js`, `player-stalls.js`, `barn-sacks.js`, `ban.js`, `admin.js`) sprechen eine kleine Schnittstelle an: einen Raum mit Anwesenheit, einen Dokumentenspeicher und eine Spieler-Kennung. `js/net.js` stellt sie über unseren Spielserver bereit. In der Claude-Artifact-Umgebung liefert `window.claude` dieselbe Schnittstelle, dann tut `net.js` nichts. Der Chat (Taste C) hat einen Gruppenchat für alle und private Gespräche zwischen zwei Spielern; der Server behält Nachrichten 24 Stunden und löscht sie dann. Oben links steht immer, wer gerade online ist; der Knopf „Spieler“ blendet die Liste aus und ein. Ein Klick auf einen Namen öffnet ein Menü: Münzen oder Sachen aus dem Rucksack schenken, einen Tausch vorschlagen (der andere nimmt an oder lehnt ab; Angebote verfallen nach einer Minute) oder privat schreiben. Der Server reicht Geschenke und Angebote nur weiter, gebucht wird im Browser der beiden Spieler. Was jemand an einem Haus baut, sehen alle: Etagen, Garage (auch ob das Tor offen ist), Aussehen sowie Strom und Wasser liegen als `houses/h<Nummer>` beim Server und werden bei jedem Spieler übernommen. Gebautes geht dabei nie verloren (es gilt immer das Meiste), beim Aussehen gilt die letzte Änderung; Möbel bleiben bei jedem Spieler selbst. Die Uhr gibt der Server vor: ein Tag dauert neun Minuten, und wenn alle, die online sind, im Bett liegen, beginnt sofort der nächste Morgen. Der persönliche Spielstand (Münzen, Rucksack, Haus) wird beim Anmelden vom Server geholt und alle paar Sekunden dorthin gespeichert. Die Gebiete in der Spezialwelt liegen gemeinsam in der Sammlung `splots`; Autorennen, Schneebälle und der Geist laufen über die Anwesenheit.

@@ -49,6 +49,7 @@ function buildWorld() {
     [35, 16],
   ]); // Koppel
   buildHarbor();
+  buildGreenhouse();
   // Wege Heimatdorf
   rect(ground, 3, 10, 32, 2, 1);
   rect(ground, 33, 8, 2, 2, 1); // oberer Weg + Scheune

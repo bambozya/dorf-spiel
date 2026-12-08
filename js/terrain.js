@@ -373,9 +373,11 @@ function groundBase(g, i, j) {
     if (j === 28) g.fillRect(X, Y, TILE + 0.5, 5);
     if (j === 29) g.fillRect(X, Y + 27, TILE + 0.5, 5);
   }
+  snowOver(g, i, j, t, X, Y, r, R);
 }
 
 function edgeTufts(g, i, j) {
+  if (WINTER) return snowTufts(g, i, j);
   const t = ground[tileIndex(i, j)];
   if (t === 0 || t === 8 || t === 3 || t === 7) return;
   const r = rng(hh(i, j) + 99),
@@ -725,6 +727,7 @@ function canopyCv(v, apple) {
 }
 
 function drawTreeReal(c, t) {
+  if (WINTER && !state.chopped.includes(t.id)) return drawXmasTree(c, t, 0);
   const X = t.x * TILE + 16,
     Y = t.y * TILE + 28,
     v = t.id % 3;

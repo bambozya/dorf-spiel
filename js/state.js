@@ -131,15 +131,14 @@ function initEntities() {
     { x: 39.5, y: 13.6, body: '#f1ece2', mane: '#b9ad98', name: 'Luna' },
     { x: 37.5, y: 17.5, body: '#2e2a28', mane: '#111111', name: 'Blitz' },
     { x: 39.8, y: 19, body: '#b5652e', mane: '#f2e2c0', name: 'Fanny' },
-  ].map((h) =>
-    Object.assign(h, {
-      face: 'left',
-      phase: 0,
-      tx: h.x,
-      ty: h.y,
-      wait: Math.random() * 3,
-      home: Object.assign({}, PADDOCK),
-    }),
+  ].map((h, k) =>
+    Object.assign(
+      h,
+      { face: 'left', phase: 0, tx: h.x, ty: h.y, wait: Math.random() * 3, home: Object.assign({}, PADDOCK) },
+      WINTER
+        ? { name: DEERNAMES[k], body: ['#9a6a3f', '#a8753f', '#8a5a35', '#b07a4a'][k], mane: '#5a3a22' }
+        : {},
+    ),
   );
   bikes = [
     { x: 37.5, y: 24.7, col: '#e5484d', house: 5 },

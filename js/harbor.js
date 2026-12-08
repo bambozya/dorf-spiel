@@ -306,6 +306,7 @@ function drawHarborProps(c, D) {
     return;
   }
   D.push([6.2, () => drawBoat(c, 3.7 * TILE, 5.75 * TILE, 0, 0)]);
+  if (WINTER) D.push([2.2, () => drawPolarBoat(c)]);
   for (const [x, y] of [
     [5.8, 2.75],
     [5.8, 5.25],

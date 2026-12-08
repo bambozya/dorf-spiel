@@ -188,6 +188,11 @@ function paintWall(c, S, X, y0, y1, w, wall, sty, r, n) {
 }
 
 function drawRoof(c, X, ry0, ry1, w, top, roofCol, r, chim) {
+  drawRoofBase(c, X, ry0, ry1, w, top, roofCol, r, chim);
+  if (WINTER) roofSnow(c, X, ry0, ry1, w, r);
+}
+
+function drawRoofBase(c, X, ry0, ry1, w, top, roofCol, r, chim) {
   if (SDEF[top].roof === 'flat') {
     c.fillStyle = '#8d9196';
     c.fillRect(X - 3, ry0 + 4, w + 6, ry1 - ry0 - 4);
@@ -1251,6 +1256,8 @@ function drawStall(c, s, aw, goods, label) {
 }
 
 function drawTree(c, t) {
+  if (WINTER && !state.chopped.includes(t.id))
+    return drawXmasTree(c, t, GCV || NOSWAY ? 0 : Math.sin(now * 1.3 + t.id) * 1.5);
   if (GCV || NOSWAY) return drawTreeReal(c, t);
   const X = t.x * TILE + 16,
     Y = t.y * TILE + 28;
@@ -1433,6 +1440,7 @@ function world() {
   ROCKS.forEach((rk) => vis(rk.x, rk.y) && D.push([rk.y + 0.9, () => drawRock(c, rk)]));
   if (player.work && player.work.kind === 'fish') D.push([player.y + 0.05, () => drawFishLine(c)]);
   drawHarborProps(c, D);
+  drawGreenhouse(c, D);
   D.push([26.9, () => drawSign(c, 44, 26, 'Marktdorf →')], [26.9, () => drawSign(c, 54, 26, 'Marktdorf')]);
   if (!state.bridge) D.push([28, () => drawSite(c)]);
   if (bridgeWood() > 0) {
@@ -1463,7 +1471,7 @@ function world() {
     ]),
   );
   D.push([
-    player.y + ((player.jz || 0) > 20 ? 3 : 0),
+    player.y + (GHOST ? 99 : (player.jz || 0) > 20 ? 3 : 0),
     () => {
       const fx = player.x * TILE,
         jz = player.jz || 0,
@@ -1484,7 +1492,8 @@ function world() {
         const b = player.mount.o;
         b.ang = player.rang;
         drawBike3D(c, fx, fy, b, player.rang, player.moving ? player.phase : 0, state.look);
-      } else
+      } else if (GHOST) drawGhost(c, fx, fy, player.rang, GHOSTSW >= 0);
+      else
         drawPerson(c, fx, fy, state.look, player.face, player.jz > 0 ? 0 : player.moving ? player.phase : 0, {
           noShadow: player.jz > 0,
           jump: player.jz > 0 ? player.jv : undefined,
@@ -1526,7 +1535,7 @@ function world() {
       }
     },
   ]);
-  for (const o of others.values()) if (o.sc === 'out') D.push([o.y, () => drawOther(c, o)]);
+  for (const o of others.values()) if (o.sc === 'out') D.push([o.y + (o.gh ? 99 : 0), () => drawOther(c, o)]);
   D.sort((a, b) => a[0] - b[0]);
   D.forEach((d) => d[1]());
   drawParts(c);

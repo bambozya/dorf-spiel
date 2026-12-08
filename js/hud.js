@@ -11,6 +11,11 @@ function toggleKeys(on) {
   } catch (e) {}
 }
 $('bKeys').onclick = () => toggleKeys();
+$('bCmd').onclick = () => openCommands();
+$('snowbtn').onpointerdown = (e) => {
+  e.preventDefault();
+  snowThrow();
+};
 $('keysx').onclick = () => toggleKeys(false);
 {
   let v = null;
