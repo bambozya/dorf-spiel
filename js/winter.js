@@ -362,7 +362,7 @@ let flakeT = 0;
 function drawSnowfall() {
   const lv = snowLevel();
   if (lv <= 0.01 || view === 'map') return;
-  if (scene && !scene.sea && !scene.polar) return;
+  if (scene && !scene.sea && !scene.polar && !scene.island) return;
   const dt = Math.min(0.05, now - (flakeT || now));
   flakeT = now;
   const W2 = cv.width,

@@ -1332,7 +1332,8 @@ function drawSite(c) {
 
 function world() {
   if (scene) {
-    drawInterior();
+    if (scene.island) drawIsland();
+    else drawInterior();
     return;
   }
   const SCv = view === 'map' ? Math.min(VW / (MAP_W * TILE), VH / (MAP_H * TILE)) : SC;

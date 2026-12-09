@@ -1496,6 +1496,7 @@ function drawInterior() {
 function interiorInteractions() {
   if (player.sleep) return [{ x: player.x, y: player.y, r: 99, text: 'Aufstehen', act: wake }];
   if (player.sit) return [{ x: player.x, y: player.y, r: 99, text: 'Aufstehen (Leertaste)', act: standUp }];
+  if (scene.island) return islandInteractions();
   if (buildMode || carry) return buildInteractions().map((i) => Object.assign(i, { key: 'P' }));
   if (FIGHT.on) return [];
   if (scene.special && RACE.car >= 0)

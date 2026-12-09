@@ -72,8 +72,8 @@ function netTick(dt) {
   for (const p of ps) {
     if (p.sameTab) continue;
     const pr = p.presence,
-      x = num(pr.x, 0, 90),
-      y = num(pr.y, 0, 50);
+      x = num(pr.x, 0, 160),
+      y = num(pr.y, 0, 120);
     if (x === null || y === null) continue;
     seen.add(p.peer);
     let o = others.get(p.peer);
@@ -109,6 +109,8 @@ function netTick(dt) {
     o.rp = num(pr.rp, 0, 100000) || 0;
     o.rr = pr.rr === 1;
     o.bet = num(pr.bet, 0, 1000) || 0;
+    o.ic = typeof pr.ic === 'string' && ICAR_SHOP.includes(pr.ic) ? pr.ic : '';
+    o.icc = okCol(pr.icc) ? pr.icc : '#e5484d';
     fightIncoming(p, o);
     snowIncoming(p.peer, o, pr);
     o.gh = pr.gh === 1;
@@ -203,6 +205,13 @@ function netTick(dt) {
       p.bet = RACE.bet;
     }
     if (FIGHT.sw >= 0) p.sw = 1;
+    if (ISL.drive) {
+      const car = islS().cars[ISL.drive.i];
+      if (car) {
+        p.ic = car.m;
+        p.icc = car.col;
+      }
+    }
     const s = JSON.stringify(p);
     if (s !== lastPres) {
       lastPres = s;

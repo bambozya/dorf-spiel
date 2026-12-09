@@ -815,7 +815,7 @@ function render3D() {
     for (let x = 0; x < RW; x++) {
       const cx = (2 * x) / RW - 1,
         th = Math.atan2(dY + plY * cx, dX + plX * cx);
-      const cu = (((th / (Math.PI * 2) + 1) % 1) * 2048 + now * 4) % 2048 | 0,
+      const cu = ((((th / (Math.PI * 2) + 1) % 1) * 2048 + now * 4) % 2048) | 0,
         ch = Math.min(hor, RH) * 0.72;
       if (day > 0.05)
         for (let y = 0; y < ch; y++) {
@@ -1561,7 +1561,7 @@ function setView(v) {
 }
 
 function render() {
-  if (view === '3d' && !(scene && (scene.sea || scene.polar))) render3D();
+  if (view === '3d' && !(scene && (scene.sea || scene.polar || scene.island))) render3D();
   else world();
   if (WINTER) drawSnowfall();
   drawSnowSplat();

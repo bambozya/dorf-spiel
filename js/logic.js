@@ -42,6 +42,7 @@ function moveBody(o, dx, dy, g) {
 
 // Springen
 function jump() {
+  if (ISL.drive) return islHorn();
   if (RACE.car >= 0) {
     raceTap();
     return;
@@ -464,7 +465,7 @@ function findCur() {
     bd = 1;
   for (const it of interactions()) {
     let d = Math.hypot(it.x - player.x, it.y - player.y) / (it.r + 0.8);
-    if (view === '3d' && !(scene && (scene.sea || scene.polar)) && it.r < 50) {
+    if (view === '3d' && !(scene && (scene.sea || scene.polar || scene.island)) && it.r < 50) {
       const ax = it.x - player.x,
         ay = it.y - player.y,
         l = Math.hypot(ax, ay) || 1;
@@ -709,7 +710,7 @@ function update(dt) {
     mx += joy.x;
     my += joy.y;
   }
-  if (view === '3d' && !(scene && (scene.sea || scene.polar))) {
+  if (view === '3d' && !(scene && (scene.sea || scene.polar || scene.island))) {
     let turn = 0,
       fw = 0,
       sf = 0;
@@ -736,7 +737,7 @@ function update(dt) {
       sa = Math.sin(player.ang);
     player.face = Math.abs(ca) > Math.abs(sa) ? (ca < 0 ? 'left' : 'right') : sa < 0 ? 'up' : 'down';
   }
-  if (player.sleep || player.sit || tv || player.work) {
+  if (player.sleep || player.sit || tv || player.work || ISL.drive) {
     mx = 0;
     my = 0;
   }
@@ -888,6 +889,7 @@ function update(dt) {
   snowTick(dt);
   rideTick(dt);
   ghostTick(dt);
+  islandTick(dt);
   if (!scene) CMDBACK = null; // wieder im Dorf: #disconnect muss niemanden mehr zurückbringen
   floats.forEach((f) => (f.t += dt));
   floats = floats.filter((f) => f.t < 1.6);

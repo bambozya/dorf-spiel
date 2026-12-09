@@ -135,7 +135,7 @@ function buildBarnInterior() {
     iy: 12.6,
     r: 1.1,
     txt: 'Scheune verlassen',
-    act: leaveHouse,
+    act: leaveBarn,
   });
   for (const o of m.objs)
     if (o.solid)

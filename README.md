@@ -52,8 +52,9 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/race.js` | Autorennen in der Spezialwelt, Wettautomat, Autofarben und Tuning |
 | `js/plots.js` | Eigene Gebiete in der Spezialwelt, Bauplan-Laden und Attraktionen |
 | `js/polar.js` | Polarwelt (Boot vom Hafen, nur im Winter) mit Schneeballschlacht |
+| `js/island.js` | Glücksinsel: große Stadt mit Straßen, Verkehr, Autohaus, Jobs, Hochhäusern und kaufbaren Häusern |
 | `js/ghost.js` | Der „nervige Geist“ (unsichtbar, schwebt durch Wände) |
-| `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `.bet`, `%Markt(Name)` |
+| `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `#Insel`, `.bet`, `%Markt(Name)` |
 | `js/moments.js` | Erfolgsmomente und der Fernseher |
 | `js/net.js` | Verbindung zum Spielserver: Passwort-Fenster, Anwesenheit, gemeinsamer Spielstand |
 | `js/main.js` | Start und Spielschleife |
@@ -66,6 +67,17 @@ Formatierung mit [Prettier](https://prettier.io) (`.prettierrc` liegt bei):
 ```sh
 npx prettier --write "js/*.js" css/style.css
 ```
+
+## Glücksinsel
+
+Wer innerhalb von 10 Sekunden fünfmal in die Scheune hinein- und wieder hinausgeht, wird von einem Wirbelwind auf die Glücksinsel geweht (Admins: Befehl `#Insel`). Zurück geht es mit der Fähre am Steg im Süden.
+
+- **Stadt:** 20 Häuserblöcke mit Straßen (Rechtsverkehr, Zebrastreifen), Gehwegen und Fußwegen durch die Blöcke, Stadtpark, Fußgängerzone, Strand. Bewohner laufen auf den Gehwegen, Autos, Taxis und Busse fahren durch die Stadt und halten für Fußgänger.
+- **Arbeiten:** Pizzeria, Blumenladen und Post liefern aus (je schneller, desto mehr Trinkgeld), Supermarkt-Kasse (rechnen), Café und Eisdiele (Bestellungen zusammenstellen), Autowerkstatt (Reihenfolge merken), Taxizentrale (nur mit eigenem Auto). Alle drei Schichten steigt man eine Stufe auf, bis +100 % Lohn.
+- **Autohaus:** Kleinwagen 9.000, Kombi 12.000, Geländewagen 18.000, Sportwagen 50.000 Glücksmünzen, Farbe frei wählbar. Autos fahren nur auf Straßen und Parkplätzen; die Ansicht zoomt beim schnellen Fahren heraus. Leertaste hupt.
+- **Wohnen:** Sechs Häuser mit rotem Schild sind zu verkaufen (12.000 bis 40.000). Jedes Haus gehört nur einem Spieler (Sammlung `ihomes` auf dem Server). Mit eigenem Haus landet man nach dem Scheunen-Wirbel vor der Haustür und kann dort schlafen.
+- Autos, Erfahrung und eigenes Haus stehen im persönlichen Spielstand unter `isl`. Andere Spieler sehen, wer gerade welches Auto fährt.
+- Auf der Insel gibt es nur die normale Sicht und die Karte, keine 3D-Sicht.
 
 ## Steuerung
 
