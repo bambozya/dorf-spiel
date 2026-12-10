@@ -53,6 +53,7 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/plots.js` | Eigene Gebiete in der Spezialwelt, Bauplan-Laden und Attraktionen |
 | `js/polar.js` | Polarwelt (Boot vom Hafen, nur im Winter) mit Schneeballschlacht |
 | `js/island.js` | Glücksinsel: große Stadt mit Straßen, Verkehr, Autohaus, Jobs, Hochhäusern und kaufbaren Häusern |
+| `js/crime.js` | Verbrechen und Polizei auf der Glücksinsel: Totenköpfe, Streifenwagen, Festnahme |
 | `js/ghost.js` | Der „nervige Geist“ (unsichtbar, schwebt durch Wände) |
 | `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `#Insel`, `.bet`, `%Markt(Name)` |
 | `js/moments.js` | Erfolgsmomente und der Fernseher |
@@ -78,6 +79,7 @@ Wer innerhalb von 10 Sekunden fünfmal in die Scheune hinein- und wieder hinausg
 - **Wohnen:** Sechs Häuser mit rotem Schild sind zu verkaufen (12.000 bis 40.000). Jedes Haus gehört nur einem Spieler (Sammlung `ihomes` auf dem Server). Mit eigenem Haus landet man nach dem Scheunen-Wirbel vor der Haustür und kann dort schlafen.
 - Autos, Erfahrung und eigenes Haus stehen im persönlichen Spielstand unter `isl`. Andere Spieler sehen, wer gerade welches Auto fährt.
 - Auf der Insel gibt es nur die normale Sicht und die Karte, keine 3D-Sicht.
+- **Verbrechen und Polizei:** Leute schlagen (N, auf dem Handy „Faust“), Fußgänger umfahren oder andere Autos rammen ist verboten. Das eigene Auto bleibt heil, die Autos der Bewohner bekommen Beulen, qualmen und sind nach drei Treffern Schrott. Ein Zeuge ruft sofort die Polizei, oben rechts stehen 1 bis 10 Totenköpfe (je schlimmer, desto mehr; einen Polizisten umfahren gibt mindestens 7). Streifenwagen jagen dich. Hält einer an, steigt ein Polizist aus, und erreicht er dich, ohne dass du ihn umfährst, wirst du festgenommen: Strafe (50 bis 6.000 Münzen) und ein paar Sekunden Zelle. Ab 7 Totenköpfen kommt fast die ganze Inselpolizei und die Polizisten sind schneller als du. Wer lange genug außer Sicht der Polizei bleibt (oder sich im eigenen Inselhaus versteckt), ist die Totenköpfe los. In der Polizeiwache neben dem Rathaus kann man sich stellen und zahlt dann nur die Strafe. Solange man gesucht wird, fährt die Fähre nicht. Die Polizei läuft nur im eigenen Browser; die anderen Spieler sehen deine Totenköpfe über deinem Namen.
 
 ## Steuerung
 

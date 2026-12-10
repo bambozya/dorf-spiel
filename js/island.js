@@ -440,7 +440,19 @@ function islBuild() {
     act: islBooks,
     txt: 'In die Bücherei gehen',
   });
-  house(2, 0, 13, 2);
+  // Polizeiwache (war ein Wohnhaus; house() bleibt, damit der Zufall für den Rest der Stadt gleich bleibt)
+  Object.assign(house(2, 0, 13, 2), {
+    kind: 'shop',
+    res: 0,
+    z: 70,
+    wall: '#e3eef5',
+    roof: '#2c3e66',
+    name: 'Polizei',
+    aw: '#1f4fa0',
+    police: 1,
+    act: () => crimeStation(),
+    txt: 'In die Polizeiwache gehen',
+  });
   big(2, 0, 3, 9, 14, 6, 'Rathaus', {
     z: 96,
     wall: '#efe3c8',
@@ -954,8 +966,20 @@ const islTileAt = (x, y) => {
 function islPedTick(dt) {
   const late = islHour() >= 21.5;
   for (const p of ISL.peds) {
-    p.hid = late && !p.nightOut;
+    p.hid = late && !p.nightOut && !(p.down > 0);
     if (p.hid) continue;
+    if (p.down > 0) {
+      // geschlagen oder angefahren: liegt kurz da, steht auf und rennt weg
+      p.down -= dt;
+      p.phase = 0;
+      if (p.down <= 0) {
+        p.flee = 4;
+        p.pause = 0;
+        float(p.x, p.y - 1.4, pick(['Hilfe!', 'Polizei!', 'Lass mich!'], Math.random), '#fff8e6');
+      }
+      continue;
+    }
+    if (p.flee > 0) p.flee -= dt;
     if (p.pause > 0) {
       p.pause -= dt;
       p.phase = 0;
@@ -968,7 +992,7 @@ function islPedTick(dt) {
       islPedNext(p);
       continue;
     }
-    const sp = Math.min(d, p.sp * dt);
+    const sp = Math.min(d, p.sp * (p.flee > 0 ? 2.3 : 1) * dt);
     p.x += (dx / d) * sp;
     p.y += (dy / d) * sp;
     p.phase += dt * 10;
@@ -1017,6 +1041,8 @@ function islAiTick(dt) {
   if (!GHOST) obs.push([player.x, player.y, player]);
   for (const car of islS().cars) obs.push([car.x, car.y, car]);
   for (const p of ISL.peds) if (!p.hid && islTileAt(p.x, p.y) === IT_ROAD) obs.push([p.x, p.y, p]);
+  for (const k of CRIME.cops) obs.push([k.x, k.y, k]);
+  for (const m of CRIME.men) obs.push([m.x, m.y, m]);
   if (ISL.job && ISL.job.pax && ISL.job.phase === 'pick')
     obs.push([ISL.job.pick[0], ISL.job.pick[1], ISL.job]);
   const sid = sceneId();
@@ -1033,6 +1059,10 @@ function islAiTick(dt) {
       ca = Math.cos(car.a),
       sa = Math.sin(car.a);
     let block = false;
+    if (car.wreck > 0) {
+      car.v = 0; // Totalschaden: steht, bis der Abschleppdienst kommt
+      continue;
+    }
     if (car.ghostT > 0) car.ghostT -= dt;
     else
       for (const [ox, oy, o] of obs) {
@@ -1122,6 +1152,8 @@ function islCarHit(x, y, a, M, self) {
   for (const car of islS().cars)
     if (car !== self && Math.abs(car.x - x) < 4 && Math.abs(car.y - y) < 4 && test(car, ICARS[car.m]))
       return car;
+  for (const car of CRIME.cops)
+    if (Math.abs(car.x - x) < 4 && Math.abs(car.y - y) < 4 && test(car, ICARS.police)) return car;
   return null;
 }
 
@@ -1254,6 +1286,9 @@ function islDriveTick(dt) {
       car.y = ny;
       d.v *= 0.92;
     } else {
+      // Gegen ein anderes Auto: dein Auto bleibt heil, das andere nicht (und das ist ein Verbrechen)
+      const other = islCarHit(nx, ny, car.a, M, car);
+      if (other) crimeCarBump(other, Math.abs(d.v));
       if (Math.abs(d.v) > 4) {
         float(car.x, car.y - 1.2, 'Rums!', '#ff8a8a');
         chips(
@@ -1274,6 +1309,11 @@ function islDriveTick(dt) {
       const fx = car.x + Math.cos(car.a) * 0.8,
         fy = car.y + Math.sin(car.a) * 0.8;
       if (Math.hypot(p.x - fx, p.y - fy) < 0.75) {
+        // zu schnell zum Ausweichen: umgefahren
+        if (Math.abs(d.v) > 3.5 && !(p.down > 0)) {
+          crimeRunOver(p, car);
+          continue;
+        }
         const sx = -Math.sin(car.a),
           sy = Math.cos(car.a),
           side = (p.x - car.x) * sx + (p.y - car.y) * sy >= 0 ? 1 : -1;
@@ -1345,6 +1385,10 @@ function enterIsland(how) {
 
 function leaveIsland() {
   if (ISL.drive) return;
+  if (CRIME.lvl)
+    return toast(
+      '<b>Die Polizei kontrolliert die Fähre!</b> Solange du gesucht wirst, kommst du hier nicht weg.',
+    );
   if (ISL.job) islJobEnd('Du fährst zurück aufs Festland. Der Auftrag ist abgebrochen.');
   leaveHouse();
   player.x = 34.5;
@@ -2309,6 +2353,7 @@ function islDoorText(b) {
 }
 
 function islDoorAct(b) {
+  if (!b.police && crimeDoorBlocked()) return;
   if (b.kind === 'sale') {
     const d = ihOf(b.sid);
     if (!d) return islSaleCard(b);
@@ -2368,7 +2413,7 @@ function islandInteractions() {
       });
   });
   for (const p of ISL.peds)
-    if (!p.hid && near(p.x, p.y))
+    if (!p.hid && !(p.down > 0) && near(p.x, p.y))
       L.push({ x: p.x, y: p.y, r: 1.1, text: `Mit ${p.name} reden`, act: () => islTalk(p) });
   for (const o of ISL.props) {
     if (o.k === 'fountain' && near(o.x, o.y))
@@ -2398,6 +2443,7 @@ function islandInteractions() {
 function islandTick(dt) {
   const on = islOn(),
     inIsl = on || !!(scene && scene.ihome);
+  crimeTick(dt, on, inIsl);
   if (!inIsl) {
     if (ISL.drive) ISL.drive = null;
     if (ISL.job) islJobEnd('Du hast die Insel verlassen. Der Auftrag ist abgebrochen.');
@@ -3027,7 +3073,7 @@ function drawIsProp(c, o) {
 }
 
 function islPedDraw(c, p) {
-  drawPerson(c, p.x * TILE, p.y * TILE, p.look, p.face, p.pause > 0 ? 0 : p.phase, { ang: p.ang });
+  crimePedDraw(c, p);
 }
 
 function drawIsland() {
@@ -3075,9 +3121,16 @@ function drawIsland() {
   for (const p of ISL.peds) if (!p.hid && vis(p.x, p.y)) D.push([p.y, () => islPedDraw(c, p)]);
   for (const car of ISL.cars)
     if (vis(car.x, car.y)) {
-      D.push([car.y, () => drawIsCar(c, car.x * TILE, car.y * TILE, car.a, car.m, car.col)]);
-      ISL.heads.push([car.x, car.y, car.a, ICARS[car.m].L / 2]);
+      D.push([
+        car.y,
+        () => {
+          drawIsCar(c, car.x * TILE, car.y * TILE, car.a, car.m, car.col);
+          crimeDamageDraw(c, car);
+        },
+      ]);
+      if (!(car.wreck > 0)) ISL.heads.push([car.x, car.y, car.a, ICARS[car.m].L / 2]);
     }
+  crimeDraw(D, vis, c);
   const s = islS();
   s.cars.forEach((car, i) => {
     if (ISL.drive && ISL.drive.i === i) return;
@@ -3152,7 +3205,7 @@ function drawIsland() {
           player.moving ? player.phase : 0,
           {
             ang: player.rang,
-            chop: FIGHT.sw >= 0 ? FIGHT.sw * 1.3 : undefined,
+            chop: FIGHT.sw >= 0 ? FIGHT.sw * 1.3 : CRIME.sw >= 0 ? CRIME.sw * 1.6 : undefined,
             tool: FIGHT.sw >= 0 ? 'sword' : undefined,
           },
         );

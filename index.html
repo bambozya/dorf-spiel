@@ -23,6 +23,7 @@
         <div id="playerlist" hidden></div>
         <div id="coins"><img id="coinimg" alt=""><b id="coinnum">100</b><small>Glücksmünzen</small></div>
       </div>
+      <div id="topright">
       <div class="btns">
         <div id="views" role="group" aria-label="Sicht"><button data-v="normal" class="on">Normal</button><button data-v="3d">3D</button><button data-v="map">Karte</button></div>
         <button id="bGoals">Aufgaben</button>
@@ -35,13 +36,15 @@
         <button id="bAdmin" hidden>Admin</button>
         <button id="bNew">Neu</button>
       </div>
+      <div id="wanted" class="panel" hidden></div>
+      </div>
     </div>
     <div id="goals" class="panel" hidden><h3>Aufgaben</h3><ol id="goallist"></ol></div>
     <div id="keys" class="panel"><button id="keysx" aria-label="Legende schließen">×</button><h3>Tasten</h3><dl>
     <dt>W</dt><dd>nach vorne</dd><dt>S</dt><dd>nach hinten</dd><dt>A</dt><dd>nach links</dd><dt>D</dt><dd>nach rechts</dd>
     <dt>← →</dt><dd>drehen (3D)</dd><dt>Maus</dt><dd>umschauen (3D)</dd>
     <dt>Leer</dt><dd>springen / aufstehen</dd><dt>E</dt><dd>Tür, Stand, Bett benutzen</dd>
-    <dt>N</dt><dd>mit dem Schwert zuschlagen / Schneeball werfen (Polarwelt)</dd><dt>P</dt><dd>Möbel tragen</dd><dt>B</dt><dd>Bauen (im Haus)</dd><dt>X</dt><dd>Möbel wegräumen</dd>
+    <dt>N</dt><dd>mit dem Schwert zuschlagen / Schneeball werfen (Polarwelt) / Faust (Glücksinsel)</dd><dt>P</dt><dd>Möbel tragen</dd><dt>B</dt><dd>Bauen (im Haus)</dd><dt>X</dt><dd>Möbel wegräumen</dd>
     <dt>Q</dt><dd>Samen wechseln</dd><dt>V</dt><dd>Sicht wechseln</dd><dt>Esc</dt><dd>Fenster schließen</dd>
     <dt>H</dt><dd>Legende an / aus</dd>
     <dt>C</dt><dd>Chat öffnen / schließen</dd></dl></div>
@@ -67,6 +70,7 @@
     <button id="act" aria-label="Aktion">E</button>
     <button id="jumpbtn" aria-label="Springen">Hopp</button>
     <button id="snowbtn" aria-label="Schneeball werfen">Wurf</button>
+    <button id="punchbtn" aria-label="Zuschlagen">Faust</button>
     <div id="tv" hidden><div class="tvbox"><div class="tvscreen"><canvas id="tvc"></canvas><div class="tvch">DORF-TV · Deine größten Momente</div><div class="tvtext"><h2 id="tvt"></h2><div id="tvd"></div></div><div class="scan"></div></div>
       <div class="tvctl"><button id="tvp" aria-label="Zurück">◀</button><span id="tvn"></span><button id="tvx" aria-label="Weiter">▶</button><button id="tvoff" class="go">Ausschalten</button></div></div></div>
     <div id="login">
@@ -114,6 +118,7 @@
     <script src="js/plots.js"></script>
     <script src="js/polar.js"></script>
     <script src="js/island.js"></script>
+    <script src="js/crime.js"></script>
     <script src="js/barn-sacks.js"></script>
     <script src="js/player-stalls.js"></script>
     <script src="js/chat.js"></script>

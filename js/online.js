@@ -111,6 +111,7 @@ function netTick(dt) {
     o.bet = num(pr.bet, 0, 1000) || 0;
     o.ic = typeof pr.ic === 'string' && ICAR_SHOP.includes(pr.ic) ? pr.ic : '';
     o.icc = okCol(pr.icc) ? pr.icc : '#e5484d';
+    o.wl = num(pr.wl, 0, 10) | 0;
     fightIncoming(p, o);
     snowIncoming(p.peer, o, pr);
     o.gh = pr.gh === 1;
@@ -212,6 +213,7 @@ function netTick(dt) {
         p.icc = car.col;
       }
     }
+    if (CRIME.lvl) p.wl = CRIME.lvl;
     const s = JSON.stringify(p);
     if (s !== lastPres) {
       lastPres = s;

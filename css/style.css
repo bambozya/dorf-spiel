@@ -1279,3 +1279,93 @@ input#pname {
 .isfb.bad {
   color: #b33a2a;
 }
+
+/* Verbrechen auf der Glücksinsel: Totenköpfe oben rechts, Faust-Knopf */
+#topright {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+#wanted {
+  pointer-events: none;
+  padding: 6px 10px;
+  text-align: right;
+  display: grid;
+  gap: 2px;
+}
+#wanted[hidden] {
+  display: none;
+}
+#top #wanted {
+  background: rgba(46, 34, 22, 0.55);
+  border-color: rgba(46, 34, 22, 0.8);
+  text-shadow: none;
+}
+#wanted .wtitle {
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd0d0;
+}
+#wanted .sk {
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 1px;
+}
+#wanted.hot {
+  animation: wantedHot 0.6s steps(2) infinite;
+}
+#wanted.lost .sk {
+  animation: wantedLost 0.5s steps(2) infinite;
+}
+#wanted .arr {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+  border: 2px solid #fff8e6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#wanted .arr i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #3d7bff;
+}
+#wanted .arr span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font: 800 11px var(--body);
+  color: #fff;
+  text-align: center;
+  line-height: 12px;
+}
+@keyframes wantedHot {
+  50% {
+    border-color: #ff3b3b;
+    box-shadow: 0 0 12px #ff3b3b;
+  }
+}
+@keyframes wantedLost {
+  50% {
+    opacity: 0.35;
+  }
+}
+#punchbtn {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right, 0px));
+  bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 14px;
+  display: none;
+}
+body.touch.island #punchbtn {
+  display: block;
+}

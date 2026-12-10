@@ -79,6 +79,7 @@ addEventListener('keydown', (e) => {
       ghostSwing();
       return;
     }
+    if (crimePunch()) return;
     if (!snowThrow()) attack();
     return;
   }

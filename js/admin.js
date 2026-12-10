@@ -35,7 +35,7 @@ function setAdmin(on) {
 function tryCode(c) {
   c = (c || '').trim();
   if (!c) return false;
-  if (codeHash(c) === 3265318270) {
+  if (codeHash(c) === 435663043) {
     setAdmin(true);
     toast('<b>Admin freigeschaltet!</b> Oben ist jetzt der Admin-Knopf.', 4500);
     return true;
