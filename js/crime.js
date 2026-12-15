@@ -50,6 +50,7 @@ const CRIME = {
   flowT: 0,
   smokeT: 0,
   jail: 0,
+  stay: 0, // sitzen bleiben: Sekunden bis zum Hofgang
   road: null,
   walk: null,
   RF: null,
@@ -522,13 +523,17 @@ function crimeReset() {
   CRIME.men = [];
 }
 
-function crimeArrest() {
+// extra: { dmg: Schaden, der zusätzlich zur Strafe gezahlt wird, extra: weiterer Text }
+function crimeArrest(extra) {
   const lvl = CRIME.lvl,
     s = islS(),
     want = CRIME_FINE[lvl],
     fine = Math.min(state.coins, want),
     what = CRIME.list.slice();
   state.coins -= fine;
+  const dmgWant = (extra && extra.dmg) || 0,
+    dmg = Math.min(state.coins, dmgWant);
+  state.coins -= dmg;
   s.arrests = (s.arrests | 0) + 1;
   if (ISL.drive) ISL.drive = null; // das Auto bleibt dort stehen
   if (ISL.job) islJobEnd('Du wurdest festgenommen. Der Auftrag ist abgebrochen.');
@@ -545,7 +550,11 @@ function crimeArrest() {
   CRIME.jail = 3 + lvl * 2;
   openModal(
     `<h2>🚔 Festgenommen!</h2><p><b>Die Polizistin:</b> „Du hast ${listDe(what)}. Das geht so nicht!“</p>
-    <p>Strafe: <b>${fmtC(fine)} Glücksmünzen</b>${fine < want ? ' (mehr hattest du nicht dabei)' : ''}.</p>
+    <p>Strafe: <b>${fmtC(fine)} Glücksmünzen</b>${fine < want ? ' (mehr hattest du nicht dabei)' : ''}.</p>${
+      dmgWant
+        ? `<p>Dazu kommt der Schaden an der Stadt: <b>${fmtC(dmg)} Glücksmünzen</b>${dmg < dmgWant ? ' (mehr hattest du nicht)' : ''}.</p>`
+        : ''
+    }${extra && extra.extra ? `<p>${extra.extra}</p>` : ''}
     <p id="jailtxt"></p><div class="actions"><button class="go" id="jailok" disabled>Warten …</button></div>`,
     false,
   );
@@ -561,7 +570,8 @@ function crimeJailText() {
     el.innerHTML = `Du sitzt noch <b>${Math.ceil(CRIME.jail)} Sekunden</b> in der Zelle.`;
     return;
   }
-  el.textContent = 'Die Zellentür geht auf.';
+  if (CRIME.stay > 0) return;
+  el.textContent = 'Die Zellentür geht auf. Du kannst gehen oder noch sitzen bleiben.';
   if (b.disabled) {
     b.disabled = false;
     b.textContent = 'Raus hier';
@@ -570,6 +580,11 @@ function crimeJailText() {
       closeModal();
       toast('Du stehst vor der Polizeiwache. Benimm dich!', 3500);
     };
+    const st = document.createElement('button');
+    st.id = 'jailstay';
+    st.textContent = 'Sitzen bleiben';
+    st.onclick = jailStay;
+    b.after(st);
   }
 }
 

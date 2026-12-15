@@ -117,6 +117,7 @@ function netTick(dt) {
     o.gh = pr.gh === 1;
     ghostIncoming(o, pr);
     o.mv = pr.mv === 1;
+    flyParsePresence(o, pr, p);
     o.si = pr.si === 1;
     o.jz = num(pr.jz, 0, 200) || 0;
     o.a = num(pr.a, -50, 50);
@@ -214,6 +215,8 @@ function netTick(dt) {
       }
     }
     if (CRIME.lvl) p.wl = CRIME.lvl;
+    flyPresence(p);
+    vcarPresence(p);
     const s = JSON.stringify(p);
     if (s !== lastPres) {
       lastPres = s;

@@ -26,6 +26,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (flyKey(k, e.repeat)) return;
   if (k === ' ') {
     if (!e.repeat) {
       if (player.sit || player.sleep) doAct();

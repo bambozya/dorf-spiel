@@ -1471,6 +1471,8 @@ function world() {
         }),
     ]),
   );
+  vcarDraw(c, D, vis);
+  if (!VCAR.drive)
   D.push([
     player.y + (GHOST ? 99 : (player.jz || 0) > 20 ? 3 : 0),
     () => {
@@ -1536,12 +1538,13 @@ function world() {
       }
     },
   ]);
-  for (const o of others.values()) if (o.sc === 'out') D.push([o.y + (o.gh ? 99 : 0), () => drawOther(c, o)]);
+  for (const o of others.values())
+    if (o.sc === 'out') D.push([o.y + (o.gh ? 99 : 0), () => (o.ic ? vcarDrawOther(c, o) : drawOther(c, o))]);
   D.sort((a, b) => a[0] - b[0]);
   D.forEach((d) => d[1]());
   drawParts(c);
   // Zielmarkierung
-  if (cur && cur.act && !player.mount) {
+  if (cur && cur.act && !player.mount && !VCAR.drive) {
     const mx = cur.x * TILE,
       my = (cur.y - 1.4) * TILE + Math.sin(now * 5) * 3;
     c.fillStyle = '#fff8e6';

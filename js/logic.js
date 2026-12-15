@@ -43,10 +43,12 @@ function moveBody(o, dx, dy, g) {
 // Springen
 function jump() {
   if (ISL.drive) return islHorn();
+  if (VCAR.drive) return vcarHorn();
   if (RACE.car >= 0) {
     raceTap();
     return;
   }
+  if (mapJump()) return;
   if (
     player.jz > 0 ||
     player.sit ||
@@ -157,6 +159,7 @@ function interactions() {
   if (scene) return interiorInteractions();
   if (player.work) return [];
   const L = [];
+  if (vcarInteractions(L)) return L;
   if (player.mount) {
     L.push({ x: player.x, y: player.y, r: 99, text: 'Absteigen', act: dismount });
     return L;
@@ -737,7 +740,7 @@ function update(dt) {
       sa = Math.sin(player.ang);
     player.face = Math.abs(ca) > Math.abs(sa) ? (ca < 0 ? 'left' : 'right') : sa < 0 ? 'up' : 'down';
   }
-  if (player.sleep || player.sit || tv || player.work || ISL.drive) {
+  if (player.sleep || player.sit || tv || player.work || ISL.drive || VCAR.drive || (scene && scene.flight)) {
     mx = 0;
     my = 0;
   }
@@ -890,6 +893,9 @@ function update(dt) {
   rideTick(dt);
   ghostTick(dt);
   islandTick(dt);
+  airportTick(dt);
+  vcarTick(dt);
+  flyTick(dt);
   if (!scene) CMDBACK = null; // wieder im Dorf: #disconnect muss niemanden mehr zurückbringen
   floats.forEach((f) => (f.t += dt));
   floats = floats.filter((f) => f.t < 1.6);

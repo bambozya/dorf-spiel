@@ -487,7 +487,7 @@ function islBuild() {
 
   // --- Reihe 1 ---
   // Autohaus mit Werkstatt und Parkplatz
-  fill(BX(0), BY(1) + 7, 11, 2, IT_PATH);
+  fill(BX(0), BY(1) + 7, 11, 2, IT_LOT); // Einfahrt vor der Werkstatt
   fill(BX(0) + 11, BY(1), 9, 16, IT_LOT);
   fill(BX(0) + 20, BY(1) + 6, 1, 4, IT_LOT);
   shop(0, 1, 0, 1, 10, 6, 'Autowerkstatt', { aw: '#3d6fb0', z: 72, garage: 1, job: 'werkstatt' });
@@ -1272,7 +1272,9 @@ function islDriveTick(dt) {
         break;
       }
   }
-  const step = d.v * dt;
+  const step = d.v * dt,
+    v0 = d.v;
+  let stuck = false;
   if (step) {
     const nx = car.x + Math.cos(car.a) * step,
       ny = car.y + Math.sin(car.a) * step;
@@ -1300,8 +1302,11 @@ function islDriveTick(dt) {
         );
       }
       d.v = -d.v * 0.2;
+      stuck = true;
     }
   }
+  islLampHits(car, M, v0, stuck);
+  islGarageBug(car, M, stuck);
   // Fußgänger springen zur Seite
   if (Math.abs(d.v) > 1)
     for (const p of ISL.peds) {
@@ -1332,6 +1337,40 @@ function islDriveTick(dt) {
   player.face = Math.abs(ca) > Math.abs(sa) ? (ca < 0 ? 'left' : 'right') : sa < 0 ? 'up' : 'down';
   const z = 1 - Math.min(0.36, (Math.abs(d.v) / 15) * 0.36);
   ISL.zoom += (z - ISL.zoom) * Math.min(1, dt * 2);
+}
+
+// Straßenlaternen umfahren: wer mit Schwung gegen den Bordstein neben einer Laterne fährt, knickt sie um.
+// Am nächsten Morgen (oder nach zwei Minuten) haben die Stadtwerke sie wieder aufgestellt.
+function islLampHits(car, M, v, stuck) {
+  if (Math.abs(v) < 1.5) return;
+  const dir = v > 0 ? 1 : -1,
+    ca = Math.cos(car.a) * dir,
+    sa = Math.sin(car.a) * dir,
+    hl = M.L / TILE / 2,
+    hw = M.W / TILE / 2;
+  const front = [
+    [car.x + ca * hl, car.y + sa * hl],
+    [car.x + ca * hl - sa * hw, car.y + sa * hl + ca * hw],
+    [car.x + ca * hl + sa * hw, car.y + sa * hl - ca * hw],
+  ];
+  const reach = stuck ? 0.62 : 0.42;
+  for (const o of ISL.props) {
+    if (o.k !== 'lamp' || o.down || Math.abs(o.x - car.x) > 3 || Math.abs(o.y - car.y) > 3) continue;
+    if (!front.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < reach)) continue;
+    o.down = { t: 0, a: Math.atan2(o.y - car.y, o.x - car.x), day: state.day };
+    chips(o.x, o.y - 0.6, 14, ['#3a3f45', '#e8eef2', '#fff3b0', '#9aa3ab'], 10);
+    float(o.x, o.y - 1.6, 'Krach!', '#ffd23f');
+    if (ISL.drive) ISL.drive.v *= 0.6;
+    moment('lamp1', 'Eine Straßenlaterne umgefahren!', 'coin');
+  }
+}
+
+function islLampTick(dt) {
+  for (const o of ISL.props)
+    if (o.k === 'lamp' && o.down) {
+      o.down.t += dt;
+      if (o.down.t > 120 || o.down.day !== state.day) o.down = null;
+    }
 }
 
 // ----- Insel betreten und verlassen -----
@@ -2276,9 +2315,10 @@ function islAutohaus() {
     const M = ICARS[k];
     return `<div class="iscar"><b>${M.n}</b> · ${fmtC(M.price)} Glücksmünzen<br><span class="keys">${M.desc} Tempo: ${'★'.repeat(M.st)}${'☆'.repeat(5 - M.st)}</span><br><button class="go" data-buy="${k}" ${state.coins < M.price || s.cars.length >= IMAXCARS ? 'disabled' : ''}>Kaufen</button></div>`;
   }).join('');
-  const mine = s.cars.length
-    ? `<h3>Deine Autos</h3>${s.cars.map((c, i) => `<div class="iscar"><span class="isdot" style="background:${c.col}"></span> <b>${ICARS[c.m].n}</b> <button data-fetch="${i}">Auf den Parkplatz holen</button></div>`).join('')}`
-    : '';
+  const mine =
+    s.cars.length || vcar()
+      ? `<h3>Deine Autos</h3>${s.cars.map((c, i) => `<div class="iscar"><span class="isdot" style="background:${c.col}"></span> <b>${ICARS[c.m].n}</b> <button data-fetch="${i}">Auf den Parkplatz holen</button></div>`).join('')}${vcarAutohausHtml()}`
+      : '';
   openModal(
     `<h2>Autohaus</h2><p>Du hast <b>${fmtC(state.coins)}</b> Glücksmünzen. Such dir zuerst eine Farbe aus:</p><div class="iscols">${ICOLS.map((cl) => `<button data-col="${cl}" style="background:${cl}" class="${cl === col ? 'on' : ''}" aria-label="Farbe ${cl}"></button>`).join('')}</div>${cards}${s.cars.length >= IMAXCARS ? `<p class="keys">Mehr als ${IMAXCARS} Autos passen nicht auf den Parkplatz.</p>` : ''}${mine}<div class="actions"><button id="cls">Schließen</button></div>`,
   );
@@ -2291,6 +2331,13 @@ function islAutohaus() {
       }),
   );
   sheet.querySelectorAll('[data-buy]').forEach((bt) => (bt.onclick = () => islBuyCar(bt.dataset.buy)));
+  sheet.querySelectorAll('[data-vback]').forEach(
+    (bt) =>
+      (bt.onclick = () => {
+        closeModal();
+        vcarFetchBack();
+      }),
+  );
   sheet.querySelectorAll('[data-fetch]').forEach(
     (bt) =>
       (bt.onclick = () => {
@@ -2457,6 +2504,7 @@ function islandTick(dt) {
     islAiTick(dt);
     if (ISL.drive) islDriveTick(dt);
     else ISL.zoom += (1 - ISL.zoom) * Math.min(1, dt * 2);
+    islLampTick(dt);
     const a = islAreaAt(player.x, player.y);
     scene.label = 'Glücksinsel · ' + a;
   }
@@ -2938,6 +2986,30 @@ function drawIsProp(c, o) {
     c.arc(tx - 3, ty + 4, 3, 0, 7);
     c.arc(tx + 3, ty + 4, 3, 0, 7);
     c.fill();
+  } else if (o.k === 'lamp' && o.down) {
+    // umgefahren: der Mast kippt in Fahrtrichtung um und bleibt liegen
+    const f = Math.min(1, o.down.t / 0.5),
+      tilt = f * f * (Math.PI / 2) * 0.96,
+      side = Math.cos(o.down.a) >= 0 ? 1 : -1,
+      along = Math.sin(o.down.a);
+    c.fillStyle = 'rgba(0,0,0,.18)';
+    c.fillRect(X - 4, Y - 1, 9, 3);
+    c.fillStyle = '#2b2f33';
+    c.fillRect(X - 2, Y - 4, 4, 4);
+    c.save();
+    c.translate(X, Y - 2);
+    c.rotate(side * tilt);
+    c.scale(1, 1 - Math.abs(along) * 0.45 * f);
+    c.fillStyle = '#3a3f45';
+    c.fillRect(-1.5, -40, 3, 38);
+    c.fillRect(-6, -42, 12, 4);
+    c.fillStyle = '#c9d2d8';
+    c.fillRect(-5, -38, 10, 3);
+    c.restore();
+    if (f >= 1) {
+      c.fillStyle = 'rgba(230,240,245,.8)';
+      for (let k = 0; k < 5; k++) c.fillRect(X + side * (30 + k * 3) - 2, Y - 4 + (k % 3) * 2, 2, 2);
+    }
   } else if (o.k === 'lamp') {
     c.fillStyle = 'rgba(0,0,0,.18)';
     c.fillRect(X - 3, Y - 1, 8, 3);

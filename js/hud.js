@@ -42,12 +42,14 @@ function renderHUD() {
   for (const [k, n, , what] of TOOLS)
     if (hasTool(k))
       html += `<div class="slot" title="${n}: ${what}"><img src="${iconURL('tool_' + k)}" alt="${n}"></div>`;
+  html += fmapSlot();
   inv.innerHTML = html || '<div class="empty">Rucksack leer</div>';
   renderGoals();
 }
 
 $('inv').addEventListener('click', (e) => {
   const b = e.target.closest('.slot');
+  if (b && b.dataset.fm) return openFmap();
   if (!b || !b.dataset.k) return;
   const k = b.dataset.k;
   if (SEEDS.includes(k)) {

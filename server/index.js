@@ -18,6 +18,8 @@ const CONFIG = {
   password: process.env.DORF_PASSWORD || '',
   ownerToken: process.env.DORF_OWNER_TOKEN || '',
   maxPlayers: Number(process.env.DORF_MAX_PLAYERS) || 30,
+  // Code für die Flugzeuge am geheimen Flughafen; steht nur hier, nie im Spielcode
+  flightCode: (process.env.DORF_FLIGHT_CODE || '').trim(),
   dataFile: process.env.DORF_DATA || path.join(__dirname, 'data', 'db.json'),
   webRoot: path.resolve(__dirname, '..'),
 };
@@ -469,6 +471,19 @@ function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
+// Flugcode prüfen: höchstens 6 Versuche pro Minute, damit niemand ihn durchprobiert
+function handleFlightCode(c, msg, res) {
+  if (!CONFIG.flightCode) return res({ ok: false, error: 'Der Flugcode ist noch nicht eingerichtet.' });
+  const now = Date.now();
+  c.codeTimes = (c.codeTimes || []).filter((t) => now - t < 60 * 1000);
+  if (c.codeTimes.length >= 6) return res({ ok: false, error: 'Zu viele Versuche. Warte eine Minute.' });
+  c.codeTimes.push(now);
+  // Groß- und Kleinschreibung und doppelte Leerzeichen sind egal: "boeing 747" zählt auch
+  const norm = (v) => String(v).toLowerCase().replace(/\s+/g, ' ').trim();
+  const code = typeof msg.code === 'string' ? norm(msg.code.slice(0, 40)) : '';
+  return res({ ok: true, valid: !!code && safeEqual(code, norm(CONFIG.flightCode)) });
+}
+
 const validName = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 
 // Darf dieser Spieler das Dokument lesen oder schreiben?
@@ -530,6 +545,8 @@ function handleMessage(ws, c, raw, ip) {
       return handleGift(c, msg, res);
     case 'trade':
       return handleTrade(ws, c, msg, res);
+    case 'flycode':
+      return handleFlightCode(c, msg, res);
     case 'ping':
       return res({ ok: true });
     default:

@@ -105,6 +105,8 @@
     gift: (to, k, n) => request({ t: 'gift', to, k, n }),
     onGift: listen(giftListeners),
     trade: (body) => request({ t: 'trade', ...body }),
+    // Flugcode am geheimen Flughafen: der Server sagt nur ja oder nein
+    checkFlightCode: (code) => request({ t: 'flycode', code }),
     onTrade: listen(tradeListeners), // null heißt: neu angemeldet, alle Angebote sind weg
     savePlayer(st) {
       if (!connected || !st) return;

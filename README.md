@@ -17,6 +17,7 @@ npm test                 # Rauchtest
 - `DORF_PASSWORD`: das Dorf-Passwort, das alle Spieler einmal eingeben. Der Browser merkt es sich.
 - `DORF_OWNER_TOKEN`: wer die Seite einmal mit `?owner=<Token>` öffnet, ist danach auf diesem Gerät Besitzer (Admin-Knopf, Bannen).
 - `DORF_MAX_PLAYERS`: wie viele gleichzeitig ins Dorf dürfen (Standard 30).
+- `DORF_FLIGHT_CODE`: der Code, mit dem man am geheimen Flughafen selbst ein Flugzeug fliegen darf. Der Server prüft ihn (Groß- und Kleinschreibung egal, höchstens 6 Versuche pro Minute). Ist er leer, kann niemand fliegen.
 - Der ganze Spielstand liegt in `server/data/db.json`: der gemeinsame (Brücke, Hafen, Häuser, Stände, Haus-Codes, Bann-Liste), die Uhr und der persönliche Spielstand jedes Spielers (`players/<Kennung>`). Der Browser behält nur eine Kopie als Reserve.
 
 Die Anleitung für den eigenen Server (systemd-Dienst, Reverse-Proxy, Aktualisieren, Sicherung) liegt lokal im Ordner `deploy/`, der nicht im Repository ist.
@@ -54,6 +55,10 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/polar.js` | Polarwelt (Boot vom Hafen, nur im Winter) mit Schneeballschlacht |
 | `js/island.js` | Glücksinsel: große Stadt mit Straßen, Verkehr, Autohaus, Jobs, Hochhäusern und kaufbaren Häusern |
 | `js/crime.js` | Verbrechen und Polizei auf der Glücksinsel: Totenköpfe, Streifenwagen, Festnahme |
+| `js/planes.js` | Sechs berühmte Flugzeuge als 3D-Modelle (Dreiecke), gezeichnet von oben, in der 3D-Sicht und im Flug |
+| `js/airport.js` | Gefängnis-Pausenhof, Edes Karte und der geheime Flughafen |
+| `js/flight.js` | Fliegen: Pilot und Mitflieger, Absturz, Flugansicht über Dorf, Meer und Insel |
+| `js/vilcar.js` | Geheimer Garagen-Bug: mit dem Inselauto ins Heimatdorf und dort fahren |
 | `js/ghost.js` | Der „nervige Geist“ (unsichtbar, schwebt durch Wände) |
 | `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `#Insel`, `.bet`, `%Markt(Name)` |
 | `js/moments.js` | Erfolgsmomente und der Fernseher |
@@ -79,7 +84,29 @@ Wer innerhalb von 10 Sekunden fünfmal in die Scheune hinein- und wieder hinausg
 - **Wohnen:** Sechs Häuser mit rotem Schild sind zu verkaufen (12.000 bis 40.000). Jedes Haus gehört nur einem Spieler (Sammlung `ihomes` auf dem Server). Mit eigenem Haus landet man nach dem Scheunen-Wirbel vor der Haustür und kann dort schlafen.
 - Autos, Erfahrung und eigenes Haus stehen im persönlichen Spielstand unter `isl`. Andere Spieler sehen, wer gerade welches Auto fährt.
 - Auf der Insel gibt es nur die normale Sicht und die Karte, keine 3D-Sicht.
+- **Straßenlaternen:** Wer mit Schwung dagegen fährt, knickt sie um. Am nächsten Morgen (oder nach zwei Minuten) stehen sie wieder.
+- **Garagen-Bug:** Wer mit dem eigenen Auto langsam gegen ein Tor der Autowerkstatt fährt, steht in der dunklen Garage vor einem Zahlenschloss. Mit dem geheimen Code landet das Auto im Heimatdorf (`state.vcar`) und fährt dort überall, wo man laufen kann; im Dorf geht dabei nichts kaputt. Zurück auf die Insel holt man es im Autohaus.
 - **Verbrechen und Polizei:** Leute schlagen (N, auf dem Handy „Faust“), Fußgänger umfahren oder andere Autos rammen ist verboten. Das eigene Auto bleibt heil, die Autos der Bewohner bekommen Beulen, qualmen und sind nach drei Treffern Schrott. Ein Zeuge ruft sofort die Polizei, oben rechts stehen 1 bis 10 Totenköpfe (je schlimmer, desto mehr; einen Polizisten umfahren gibt mindestens 7). Streifenwagen jagen dich. Hält einer an, steigt ein Polizist aus, und erreicht er dich, ohne dass du ihn umfährst, wirst du festgenommen: Strafe (50 bis 6.000 Münzen) und ein paar Sekunden Zelle. Ab 7 Totenköpfen kommt fast die ganze Inselpolizei und die Polizisten sind schneller als du. Wer lange genug außer Sicht der Polizei bleibt (oder sich im eigenen Inselhaus versteckt), ist die Totenköpfe los. In der Polizeiwache neben dem Rathaus kann man sich stellen und zahlt dann nur die Strafe. Solange man gesucht wird, fährt die Fähre nicht. Die Polizei läuft nur im eigenen Browser; die anderen Spieler sehen deine Totenköpfe über deinem Namen.
+
+## Geheimer Flughafen
+
+Er steht auf keiner Karte. So kommt man hin:
+
+1. Auf der Glücksinsel ein Verbrechen begehen und sich festnehmen lassen.
+2. Wenn die Zellentür aufgeht, „Sitzen bleiben“ wählen. Kurz darauf ist Hofgang.
+3. Auf dem Pausenhof mit Ede in der Ecke reden. Er erzählt vom Flughafen.
+4. Durchs Tor zurück zur Wache. Jetzt liegt Edes Karte im Rucksack: antippen, in die Hand nehmen und hüpfen. Man landet am Flughafen.
+
+Am Flughafen stehen sechs Flugzeuge: Cessna 172, Douglas DC-3, Lockheed Super Constellation, Boeing 747, Concorde und Airbus A380. Einsteigen geht nur in der 3D-Sicht an der Treppe:
+
+- **Selbst fliegen** braucht den Flugcode (`DORF_FLIGHT_CODE`).
+- **Mitfliegen** geht ohne Code, sobald jemand im Cockpit sitzt. Mitflieger können nichts steuern und bleiben auch nach einem Neustart im Flugzeug, bis der Pilot zum Flughafen zurückkehrt.
+
+Im Flug: W/A/S/D lenken, R steigen, E sinken, L zurück zum Flughafen, N Absturz. Zwischen Dorf, Flughafen und Insel liegt Meer. Über einer Stadt zoomt die Ansicht etwas heraus.
+
+Ein Absturz im Dorf macht nichts kaputt. Auf der Insel kommt man ins Gefängnis und zahlt zur Strafe noch den Schaden an der Stadt. Wer Mitflieger an Bord hat, zahlt jedem 100 Glücksmünzen.
+
+Die Flüge laufen über die öffentlichen Sammlungen `flights`, `flightpax` und `flypay`.
 
 ## Steuerung
 

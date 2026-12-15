@@ -66,6 +66,13 @@
       <div id="prompt" class="panel" hidden><kbd>E</kbd><span id="ptext"></span></div>
       <div id="inv" class="panel"></div>
     </div>
+    <div id="flyhud" hidden>
+      <div class="panel fh-info"><b id="fhModel"></b><span id="fhRole"></span><span id="fhState"></span>
+        <dl><dt>Höhe</dt><dd id="fhAlt"></dd><dt>Tempo</dt><dd id="fhSpd"></dd><dt>Kurs</dt><dd id="fhHdg"></dd></dl>
+        <span id="fhWhere"></span><span id="fhPax"></span></div>
+      <canvas id="fhMini" class="panel" width="200" height="134"></canvas>
+      <div class="fh-btns"><button id="fhUp">⬆ Steigen <kbd>R</kbd></button><button id="fhDown">⬇ Sinken <kbd>E</kbd></button><button id="fhHome">🛬 Zum Flughafen <kbd>L</kbd></button><button id="fhCrash">💥 Absturz <kbd>N</kbd></button></div>
+    </div>
     <div id="stick"><div id="knob"></div></div>
     <button id="act" aria-label="Aktion">E</button>
     <button id="jumpbtn" aria-label="Springen">Hopp</button>
@@ -119,6 +126,10 @@
     <script src="js/polar.js"></script>
     <script src="js/island.js"></script>
     <script src="js/crime.js"></script>
+    <script src="js/planes.js"></script>
+    <script src="js/airport.js"></script>
+    <script src="js/flight.js"></script>
+    <script src="js/vilcar.js"></script>
     <script src="js/barn-sacks.js"></script>
     <script src="js/player-stalls.js"></script>
     <script src="js/chat.js"></script>

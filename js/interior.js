@@ -556,6 +556,7 @@ function wake() {
 
 // ----- Innen zeichnen -----
 function drawFurn(c, o) {
+  if (o.draw) return o.draw(c, o);
   if (TAILOR_KINDS.has(o.k)) return drawTailorObj(c, o);
   if (o.k === 'isle' || o.k === 'searock' || o.k === 'buoy' || o.k === 'shoal' || o.k === 'dock')
     return drawSeaObj(c, o);
@@ -1203,11 +1204,17 @@ function drawInterior() {
     c.fillStyle = g;
     c.fillRect(0, 0, m.w * TILE, m.h * TILE);
   }
+  if (m.ground) m.ground(c, camX, camY, vw, vh);
+  else
   for (let j = 0; j < m.h; j++)
     for (let i = 0; i < m.w; i++) {
       const t = m.T[j * m.w + i],
         X = i * TILE,
         Y = j * TILE;
+      if (m.tileFn) {
+        m.tileFn(c, X, Y, i, j, m);
+        continue;
+      }
       if (m.special) {
         drawSpecialTile(c, X, Y, i, j, m);
         continue;
@@ -1303,6 +1310,8 @@ function drawInterior() {
       }
     }
   const D0 = [];
+  if (m.under) m.under(c);
+  if (m.extraD) m.extraD(c, D0);
   if (m.special) drawRaceTrack(c);
   if (m.special) drawPlots(c, D0);
   if (m.polar) drawPolarGround(c, m);
@@ -1497,6 +1506,7 @@ function interiorInteractions() {
   if (player.sleep) return [{ x: player.x, y: player.y, r: 99, text: 'Aufstehen', act: wake }];
   if (player.sit) return [{ x: player.x, y: player.y, r: 99, text: 'Aufstehen (Leertaste)', act: standUp }];
   if (scene.island) return islandInteractions();
+  if (scene.flight) return [];
   if (buildMode || carry) return buildInteractions().map((i) => Object.assign(i, { key: 'P' }));
   if (FIGHT.on) return [];
   if (scene.special && RACE.car >= 0)
@@ -1514,6 +1524,7 @@ function interiorInteractions() {
   const IL = scene.map.objs
     .filter((o) => o.act)
     .map((o) => ({ x: o.ix, y: o.iy, r: o.r || 1.2, text: o.txt, act: o.act }));
+  if (scene.map.addIL) scene.map.addIL(IL);
   if (scene.special) {
     raceInteractions(IL);
     plotInteractions(IL);

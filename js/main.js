@@ -47,6 +47,7 @@ function start(data) {
         moment('floor' + n + '_' + e, `Haus ${n} um eine Etage größer gebaut!`, 'house', 1);
   syncHouses(false); // was andere inzwischen gebaut haben
   if (!state.created) openLook(true);
+  setTimeout(flyResume, 400); // saß man beim Neuladen im Flugzeug? Dann geht es dort weiter
   requestAnimationFrame((t) => {
     last = t;
     requestAnimationFrame(loop);

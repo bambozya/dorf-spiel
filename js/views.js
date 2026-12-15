@@ -234,6 +234,7 @@ function prep3D(m) {
 }
 
 function wallCol(k, ti, face, wc, u, v, m) {
+  if (m && m.wall3) return m.wall3(ti, face, wc, u, v);
   if (k === 10) {
     const fr = (wc * 4) % 1 < 0.07 || v > 0.93 || v < 0.05;
     setC(fr ? '#c9d1da' : v > 0.8 ? '#eef3f7' : '#a9d8ea', fr ? 1 : 0.82 + 0.22 * v);
@@ -557,6 +558,7 @@ function wallCol(k, ti, face, wc, u, v, m) {
 }
 
 function topCol(k, ti, m) {
+  if (m && m.top3) return m.top3(ti);
   if (k === 9) return '#8d9196';
   if (k === 5) return '#a8743f';
   if (k === 6) return '#c99a62';
@@ -686,6 +688,7 @@ function sprStallT(aw, goods, label) {
 
 const RC = document.createElement('canvas'),
   rctx = RC.getContext('2d');
+let DB3BUF = null;
 let RIMG = null,
   RB = null,
   RW = 0,
@@ -706,8 +709,12 @@ function render3D() {
     ZB = new Float32Array(RW);
   }
   const inside = !!scene,
-    m = inside ? scene.map : null;
+    m = inside ? scene.map : null,
+    sky = !inside || !!(m && m.open); // offener Himmel: draußen oder z. B. am Flughafen
   if (m) prep3D(m);
+  // Tiefenpuffer pro Bildpunkt, nur wenn es 3D-Modelle gibt (Flugzeuge)
+  const DB3 = m && m.mesh3 ? (DB3BUF && DB3BUF.length === RW * RH ? DB3BUF : (DB3BUF = new Float32Array(RW * RH))) : null;
+  if (DB3) DB3.fill(1e9);
   const gw = inside ? scene.map.w : MAP_W,
     gh = inside ? scene.map.h : MAP_H;
   const px = player.x,
@@ -728,7 +735,7 @@ function render3D() {
         ? Math.abs(Math.sin(player.phase)) * (player.mount && player.mount.type === 'horse' ? 0.06 : 0.03)
         : 0),
     nt = night();
-  const MAXD = inside ? 24 : 30;
+  const MAXD = !sky ? 24 : inside ? 40 : 30;
   // Himmel / Decke
   const cave = inside && scene && (scene.map.cave || scene.map.special),
     skyT =
@@ -736,7 +743,7 @@ function render3D() {
         ? rgb('#b5b5b5')
         : cave
           ? rgb('#14191c')
-          : inside
+          : inside && !sky
             ? rgb('#e9dfcc')
             : rgb('#5fb2ea'),
     skyB =
@@ -744,12 +751,12 @@ function render3D() {
         ? rgb('#8c8c8c')
         : cave
           ? rgb('#283035')
-          : inside
+          : inside && !sky
             ? rgb('#d9cdb6')
             : rgb('#d6eeff'),
     nT = rgb('#070b22'),
     nB = rgb('#1d2552'),
-    ni = inside ? 0 : Math.min(1, nt / 0.55);
+    ni = !sky ? 0 : Math.min(1, nt / 0.55);
   const fog = [
     skyB[0] + (nB[0] - skyB[0]) * ni,
     skyB[1] + (nB[1] - skyB[1]) * ni,
@@ -768,13 +775,13 @@ function render3D() {
     const col = (255 << 24) | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0),
       row = y * RW;
     for (let x = 0; x < RW; x++) RB[row + x] = col;
-    if (ni > 0.3 && !inside)
+    if (ni > 0.3 && sky)
       for (let x = 0; x < RW; x++) {
         const hsh = hh(x + ((player.ang * 60) | 0), y);
         if (hsh % 500 === 0) RB[row + x] = 0xffffffff;
       }
   }
-  if (!inside && hor > 0) {
+  if (sky && hor > 0) {
     const hrs = 6 + state.t * 24,
       sunA = ((hrs - 6) / 14) * Math.PI,
       sunE = Math.sin(Math.max(0, Math.min(1, (hrs - 6) / 14)) * Math.PI),
@@ -883,7 +890,7 @@ function render3D() {
       fy = py + rd * r0y;
     const sx = (rd * (r1x - r0x)) / RW,
       sy = (rd * (r1y - r0y)) / RW;
-    const fogA = inside ? 0 : Math.min(0.85, Math.pow(Math.min(1, rd / MAXD), 1.6));
+    const fogA = !sky ? 0 : Math.min(0.85, Math.pow(Math.min(1, rd / MAXD), 1.6));
     const row = y * RW;
     for (let x = 0; x < RW; x++, fx += sx, fy += sy) {
       const tx = Math.floor(fx),
@@ -917,6 +924,14 @@ function render3D() {
           } else if (t === 1 && (fy * 2) % 1 < 0.07) mul = 0.88;
           else if (t === 2 && (((fx * 2) | 0) + ((fy * 2) | 0)) & 1) mul = 0.9;
           else if (t === 3 && ((fx * 2) % 1 < 0.06 || (fy * 2) % 1 < 0.06)) mul = 0.88;
+          if (m.FT) {
+            // fertig gemalter Boden (Flughafen): Bildpunkt aus der Bodentextur
+            const v = m.FT[((fy * m.FTS) | 0) * m.FTW + ((fx * m.FTS) | 0)];
+            c = null;
+            r = v & 255;
+            g = (v >> 8) & 255;
+            b = (v >> 16) & 255;
+          }
         } else if (GP && !PLOTG[ti]) {
           const v = GP[((fy * GPT) | 0) * GPW + ((fx * GPT) | 0)];
           c = null;
@@ -1088,7 +1103,7 @@ function render3D() {
       const d1 = side === 0 ? sdx - ddx : sdy - ddy;
       if (d1 > MAXD) break;
       const d2 = Math.min(sdx, sdy);
-      let h = inside ? (k === 20 ? 2 : FURN[m.objs[m.OI[ti]].k][0]) : HK[k];
+      let h = inside ? (m.H3 ? m.H3[ti] : k === 20 ? 2 : FURN[m.objs[m.OI[ti]].k][0]) : HK[k];
       if (!inside && (k === 1 || k === 2 || k === 3 || k === 8)) {
         const gg = gableOf(k, ti);
         h = gg.Hw + gg.Hr;
@@ -1108,7 +1123,7 @@ function render3D() {
         gableColumn(x, rx, ry, d1, k, ti, face, wc, u, sd);
         continue;
       }
-      const fogA = inside ? 0 : Math.min(0.85, Math.pow(Math.min(1, d1 / MAXD), 1.6));
+      const fogA = !sky ? 0 : Math.min(0.85, Math.pow(Math.min(1, d1 / MAXD), 1.6));
       if (h < eye) {
         const tc = rgb(topCol(k, ti, m));
         const yN = Math.min(RH, hor + ((eye - h) * proj) / d1),
@@ -1118,7 +1133,10 @@ function render3D() {
           (((tc[2] + (fog[2] - tc[2]) * fogA) | 0) << 16) |
           (((tc[1] + (fog[1] - tc[1]) * fogA) | 0) << 8) |
           ((tc[0] + (fog[0] - tc[0]) * fogA) | 0);
-        for (let y = Math.floor(yF); y < yN; y++) RB[y * RW + x] = col;
+        for (let y = Math.floor(yF); y < yN; y++) {
+          RB[y * RW + x] = col;
+          if (DB3) DB3[y * RW + x] = d1;
+        }
       }
       const yT = hor - ((h - eye) * proj) / d1,
         yB = hor + (eye * proj) / d1,
@@ -1146,9 +1164,13 @@ function render3D() {
           ((b > 255 ? 255 : b | 0) << 16) |
           ((g > 255 ? 255 : g | 0) << 8) |
           (r > 255 ? 255 : r | 0);
+        if (DB3) DB3[y * RW + x] = d1;
       }
     }
   }
+  // 3D-Modelle (Flugzeuge) mit Tiefenpuffer ins Bild rastern
+  if (DB3)
+    m.mesh3({ RB, RW, RH, DB: DB3, px, py, dX, dY, plX, plY, proj, hor, eye, fog, MAXD, sky });
   rctx.putImageData(RIMG, 0, 0);
   rctx.imageSmoothingEnabled = true;
   rctx.imageSmoothingQuality = 'high';
@@ -1329,6 +1351,7 @@ function render3D() {
     );
   }
   if (inside && scene.floor === 'tl') addTailorSprites3D(add);
+  if (inside && m.add3) m.add3(add);
   if (inside && scene.special) {
     addRaceSprites3D(add);
     addPlotSprites3D(add);
@@ -1367,7 +1390,7 @@ function render3D() {
       top = bot - hp,
       x0 = scx - wp / 2;
     if (x0 > RW || x0 + wp < 0) continue;
-    const fogA = inside ? 0 : Math.min(0.85, Math.pow(Math.min(1, s.ty / MAXD), 1.6));
+    const fogA = !sky ? 0 : Math.min(0.85, Math.pow(Math.min(1, s.ty / MAXD), 1.6));
     {
       const gb = hor + (eye * proj) / s.ty,
         cxs = Math.max(0, Math.min(RW - 1, scx | 0));
@@ -1381,8 +1404,9 @@ function render3D() {
     const xa = Math.max(0, Math.floor(x0)),
       xb = Math.min(RW, Math.ceil(x0 + wp));
     let run = -1;
+    const midRow = DB3 ? Math.max(0, Math.min(RH - 1, ((top + bot) / 2) | 0)) * RW : 0;
     for (let sx = xa; sx <= xb; sx++) {
-      const vis = sx < xb && s.ty < ZB[sx];
+      const vis = sx < xb && s.ty < ZB[sx] && !(DB3 && DB3[midRow + sx] < s.ty);
       if (vis && run < 0) run = sx;
       else if (!vis && run >= 0) {
         const s0 = ((run - x0) / wp) * cv.width,
@@ -1420,7 +1444,8 @@ function render3D() {
     );
   }
   // Licht
-  let dark = inside ? (hasPower(scene.house.n) ? nt * 0.4 : Math.min(0.85, nt * 1.5)) : nt * 0.9;
+  let dark =
+    inside && !sky ? (hasPower(scene.house.n) ? nt * 0.4 : Math.min(0.85, nt * 1.5)) : nt * 0.9;
   if (dark > 0) {
     rctx.fillStyle = `rgba(10,14,40,${dark})`;
     rctx.fillRect(0, 0, RW, RH);
@@ -1434,7 +1459,7 @@ function render3D() {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(RC, 0, 0, cv.width, cv.height);
-  if (!inside) grade(ctx);
+  if (sky) grade(ctx);
   drawFPSword(ctx);
   // Bildqualität an die Geschwindigkeit des Geräts anpassen
   q3avg = q3avg * 0.9 + (performance.now() - t0) * 0.1;
@@ -1547,6 +1572,14 @@ function drawDots(c, s) {
 }
 
 function setView(v) {
+  if (scene && scene.flight && v === '3d') {
+    toast('Im Flugzeug siehst du alles von oben. Die 3D-Sicht gibt es erst wieder nach der Landung.', 3500);
+    v = 'normal';
+  }
+  if (VCAR.drive && v === '3d') {
+    toast('Beim Autofahren bleibt die normale Sicht an. Steig aus, dann geht 3D wieder.', 3000);
+    v = 'normal';
+  }
   if (v !== 'map') MARKALL = false;
   view = v;
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
@@ -1561,7 +1594,8 @@ function setView(v) {
 }
 
 function render() {
-  if (view === '3d' && !(scene && (scene.sea || scene.polar || scene.island))) render3D();
+  if (scene && scene.flight) drawFlight();
+  else if (view === '3d' && !(scene && (scene.sea || scene.polar || scene.island))) render3D();
   else world();
   if (WINTER) drawSnowfall();
   drawSnowSplat();

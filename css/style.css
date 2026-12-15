@@ -1369,3 +1369,86 @@ input#pname {
 body.touch.island #punchbtn {
   display: block;
 }
+
+/* ----- Fliegen ----- */
+#flyhud .fh-info {
+  position: fixed;
+  left: 12px;
+  top: 74px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  font-size: 13px;
+  min-width: 170px;
+}
+#flyhud .fh-info b {
+  font-size: 15px;
+}
+#flyhud dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  margin: 4px 0;
+}
+#flyhud dt {
+  opacity: 0.75;
+}
+#flyhud dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#fhState,
+#fhWhere {
+  opacity: 0.85;
+}
+#fhMini {
+  position: fixed;
+  right: 12px;
+  top: 74px;
+  z-index: 6;
+  width: 200px;
+  height: 134px;
+  padding: 0;
+}
+#flyhud .fh-btns {
+  position: fixed;
+  right: 12px;
+  bottom: 18px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#flyhud .fh-btns button {
+  min-width: 170px;
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+}
+#flyhud .fh-btns kbd {
+  float: right;
+}
+body.flying #act,
+body.flying #jumpbtn,
+body.flying #snowbtn,
+body.flying #punchbtn,
+body.flying #prompt,
+body.flying #keys,
+body.flying #inv {
+  display: none !important;
+}
+.planecard {
+  background: rgba(255, 248, 230, 0.6);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  line-height: 1.4;
+}
+.fmapimg {
+  width: 100%;
+  border-radius: 6px;
+  display: block;
+}
