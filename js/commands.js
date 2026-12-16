@@ -167,8 +167,9 @@ function cmdMarket(name) {
 }
 
 function runCommand(raw) {
-  const t = (raw || '').trim(),
-    l = t.toLowerCase().replace(/\s+/g, ' ');
+  const t = (raw || '').trim();
+  let l = t.toLowerCase().replace(/\s+/g, ' ');
+  if (l === '#nerviger geist' || l === '# nerviger geist') l = 'nerviger geist';
   if (!t) return;
   if (l === '#disconnect') return cmdDisconnect();
   const busy = l.startsWith('*markierung') || l === 'nerviger geist' ? null : cmdFree();
@@ -191,7 +192,7 @@ function openCommands() {
     if (d && d.by && !names.includes(d.by)) names.push(d.by);
   }
   openModal(`<h2>Befehle</h2><div class="codebox"><input id="cmdin" autocomplete="off" maxlength="40" placeholder="Befehl eingeben"><button class="go" id="cmdok">Los</button><button id="cls">Schließen</button></div>
-  ${isAdmin ? `<dl class="cmdl"><dt>#Geheimraum</dt><dd>Direkt zum Portal, dann nur noch den Code eingeben.</dd><dt>#Polarwelt</dt><dd>Direkt in die Polarwelt.</dd><dt>#Insel</dt><dd>Direkt auf die Glücksinsel (sonst: fünfmal in 10 Sekunden in die Scheune und wieder raus).</dd><dt>.bet</dt><dd>Direkt an dein Bett in deinem Haus.</dd><dt>*markierung</dt><dd>Karte öffnen, alle Online-Spieler groß mit Namen markiert.</dd><dt>%Markt</dt><dd>Deinen eigenen Stand öffnen und Angebote auslegen.</dd><dt>%Markt(Name)</dt><dd>Den Stand dieser Person besuchen und tauschen.${names.length ? ' Stände: ' + names.map((n) => '<b>' + esc(n) + '</b>').join(', ') + '.' : ''}</dd><dt>#disconnect</dt><dd>Alle Befehle aufheben: kein Geist mehr, Markierung aus und zurück dorthin, wo du vor dem Befehl warst.</dd></dl>` : ''}`);
+  ${isAdmin ? `<dl class="cmdl"><dt>#Geheimraum</dt><dd>Direkt zum Portal, dann nur noch den Code eingeben.</dd><dt>#Polarwelt</dt><dd>Direkt in die Polarwelt.</dd><dt>#Insel</dt><dd>Direkt auf die Glücksinsel (sonst: fünfmal in 10 Sekunden in die Scheune und wieder raus).</dd><dt>.bet</dt><dd>Direkt an dein Bett in deinem Haus.</dd><dt>*markierung</dt><dd>Karte öffnen, alle Online-Spieler groß mit Namen markiert.</dd><dt>%Markt</dt><dd>Deinen eigenen Stand öffnen und Angebote auslegen.</dd><dt>%Markt(Name)</dt><dd>Den Stand dieser Person besuchen und tauschen.${names.length ? ' Stände: ' + names.map((n) => '<b>' + esc(n) + '</b>').join(', ') + '.' : ''}</dd><dt>#nerviger Geist</dt><dd>Unsichtbar werden und durch Wände schweben. Mit N schlägst du mit dem Geisterschwert zu. Nochmal eingeben, dann bist du wieder sichtbar.</dd><dt>#disconnect</dt><dd>Alle Befehle aufheben: kein Geist mehr, Markierung aus und zurück dorthin, wo du vor dem Befehl warst.</dd></dl>` : ''}`);
   const ci = $('cmdin');
   setTimeout(() => {
     try {

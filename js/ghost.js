@@ -9,6 +9,8 @@ let GHOST = false,
   GHOSTT = 0;
 
 function toggleGhost(quiet) {
+  if (!GHOST && (FLY.on || ISL.drive || VCAR.drive))
+    return toast(FLY.on ? 'Im Flugzeug kannst du kein Geist werden.' : 'Steig zuerst aus dem Auto aus.');
   GHOST = !GHOST;
   if (GHOST) {
     if (player.mount) dismount();
