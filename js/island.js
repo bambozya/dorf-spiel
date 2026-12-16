@@ -1119,7 +1119,7 @@ function islDrivable(x, y) {
   if (i < 0 || j < 0 || i >= ISW || j >= ISH) return false;
   const k = j * ISW + i,
     t = ISL.map.T[k];
-  return (t === IT_ROAD || t === IT_LOT) && !ISL.map.S[k];
+  return (t === IT_ROAD || t === IT_LOT || t === IT_WALK) && !ISL.map.S[k];
 }
 
 function islCarPts(x, y, a, M, pad) {
@@ -1139,6 +1139,15 @@ function islCarPts(x, y, a, M, pad) {
 }
 
 const islCarFits = (x, y, a, M) => islCarPts(x, y, a, M).every(([px, py]) => islDrivable(px, py));
+
+// Stehende Laternen auf dem Bürgersteig sind im Weg (umgefahren werden sie in islLampHits)
+function islLampBlocks(x, y, a, M) {
+  const pts = islCarPts(x, y, a, M, 0.02);
+  for (const o of ISL.props)
+    if (o.k === 'lamp' && !o.down && Math.abs(o.x - x) < 2 && Math.abs(o.y - y) < 2)
+      for (const [px, py] of pts) if (Math.hypot(o.x - px, o.y - py) < 0.32) return true;
+  return false;
+}
 
 function islCarHit(x, y, a, M, self) {
   const mine = islCarPts(x, y, a, M, 0.2).slice(0, 3);
@@ -1253,10 +1262,11 @@ function islDriveTick(dt) {
   } else d.v -= Math.sign(d.v) * Math.min(Math.abs(d.v), 6 * dt);
   // Steht das Auto irgendwie neben der Straße, darf es sich frei bewegen, bis es wieder passt.
   const free = !islCarFits(car.x, car.y, car.a, M);
-  const hitNow = islCarHit(car.x, car.y, car.a, M, car);
+  const hitNow = islCarHit(car.x, car.y, car.a, M, car),
+    lampNow = islLampBlocks(car.x, car.y, car.a, M);
   const ok = (x, y, a) => {
     if (free) return true;
-    if (!islCarFits(x, y, a, M)) return false;
+    if (!islCarFits(x, y, a, M) || (!lampNow && islLampBlocks(x, y, a, M))) return false;
     const h = islCarHit(x, y, a, M, car);
     return !h || h === hitNow;
   };
@@ -2316,11 +2326,11 @@ function islAutohaus() {
     return `<div class="iscar"><b>${M.n}</b> · ${fmtC(M.price)} Glücksmünzen<br><span class="keys">${M.desc} Tempo: ${'★'.repeat(M.st)}${'☆'.repeat(5 - M.st)}</span><br><button class="go" data-buy="${k}" ${state.coins < M.price || s.cars.length >= IMAXCARS ? 'disabled' : ''}>Kaufen</button></div>`;
   }).join('');
   const mine =
-    s.cars.length || vcar()
-      ? `<h3>Deine Autos</h3>${s.cars.map((c, i) => `<div class="iscar"><span class="isdot" style="background:${c.col}"></span> <b>${ICARS[c.m].n}</b> <button data-fetch="${i}">Auf den Parkplatz holen</button></div>`).join('')}${vcarAutohausHtml()}`
+    s.cars.length
+      ? `<h3>Deine Autos</h3>${s.cars.map((c, i) => `<div class="iscar"><span class="isdot" style="background:${c.col}"></span> <b>${ICARS[c.m].n}</b> <button data-fetch="${i}">Auf den Parkplatz holen</button></div>`).join('')}`
       : '';
   openModal(
-    `<h2>Autohaus</h2><p>Du hast <b>${fmtC(state.coins)}</b> Glücksmünzen. Such dir zuerst eine Farbe aus:</p><div class="iscols">${ICOLS.map((cl) => `<button data-col="${cl}" style="background:${cl}" class="${cl === col ? 'on' : ''}" aria-label="Farbe ${cl}"></button>`).join('')}</div>${cards}${s.cars.length >= IMAXCARS ? `<p class="keys">Mehr als ${IMAXCARS} Autos passen nicht auf den Parkplatz.</p>` : ''}${mine}<div class="actions"><button id="cls">Schließen</button></div>`,
+    `<h2>Autohaus</h2>${vcarAutohausHtml()}<p>Du hast <b>${fmtC(state.coins)}</b> Glücksmünzen. Such dir zuerst eine Farbe aus:</p><div class="iscols">${ICOLS.map((cl) => `<button data-col="${cl}" style="background:${cl}" class="${cl === col ? 'on' : ''}" aria-label="Farbe ${cl}"></button>`).join('')}</div>${cards}${s.cars.length >= IMAXCARS ? `<p class="keys">Mehr als ${IMAXCARS} Autos passen nicht auf den Parkplatz.</p>` : ''}${mine}<div class="actions"><button id="cls">Schließen</button></div>`,
   );
   $('cls').onclick = closeModal;
   sheet.querySelectorAll('[data-col]').forEach(

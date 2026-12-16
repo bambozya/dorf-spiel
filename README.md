@@ -48,7 +48,7 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/chat.js` | Chat: Gruppenchat für alle und private Gespräche |
 | `js/players.js` | Spielerliste (wer ist online), Schenken und Tauschen zwischen Spielern |
 | `js/tailor.js` | Schneiderei im Marktdorf |
-| `js/winter.js` | Winter (Dezember bis 20. März, oder `?winter=1` / `?winter=0`): Schnee, Weihnachtsbäume, Rentiere, Gewächshaus |
+| `js/winter.js` | Winter (Dezember bis 20. März, oder `?winter=1` / `?winter=0`): Schnee (nicht auf der Glücksinsel), Weihnachtsbäume, Rentiere, Gewächshaus |
 | `js/portal.js` | Geheimer Raum unter dem Brunnen und die Spezialwelt hinter dem Portal |
 | `js/race.js` | Autorennen in der Spezialwelt, Wettautomat, Autofarben und Tuning |
 | `js/plots.js` | Eigene Gebiete in der Spezialwelt, Bauplan-Laden und Attraktionen |
@@ -59,6 +59,8 @@ Spieler müssen sich nicht registrieren: jedes Gerät bekommt beim ersten Besuch
 | `js/airport.js` | Gefängnis-Pausenhof, Edes Karte und der geheime Flughafen |
 | `js/flight.js` | Fliegen: Pilot und Mitflieger, Absturz, Flugansicht über Dorf, Meer und Insel |
 | `js/vilcar.js` | Geheimer Garagen-Bug: mit dem Inselauto ins Heimatdorf und dort fahren |
+| `js/xmas.js` | Großer Weihnachtsbaum auf dem Marktplatz mit einem Geschenk für jeden Spieler |
+| `js/wishes.js` | Umfrage-Schild in der Spezialwelt: Wünsche fürs Spiel abgeben |
 | `js/ghost.js` | Der „nervige Geist“ (unsichtbar, schwebt durch Wände) |
 | `js/commands.js` | Knopf „Befehle“: Abkürzungen wie `#Polarwelt`, `#Insel`, `.bet`, `%Markt(Name)` |
 | `js/moments.js` | Erfolgsmomente und der Fernseher |
@@ -80,13 +82,18 @@ Wer innerhalb von 10 Sekunden fünfmal in die Scheune hinein- und wieder hinausg
 
 - **Stadt:** 20 Häuserblöcke mit Straßen (Rechtsverkehr, Zebrastreifen), Gehwegen und Fußwegen durch die Blöcke, Stadtpark, Fußgängerzone, Strand. Bewohner laufen auf den Gehwegen, Autos, Taxis und Busse fahren durch die Stadt und halten für Fußgänger.
 - **Arbeiten:** Pizzeria, Blumenladen und Post liefern aus (je schneller, desto mehr Trinkgeld), Supermarkt-Kasse (rechnen), Café und Eisdiele (Bestellungen zusammenstellen), Autowerkstatt (Reihenfolge merken), Taxizentrale (nur mit eigenem Auto). Alle drei Schichten steigt man eine Stufe auf, bis +100 % Lohn.
-- **Autohaus:** Kleinwagen 9.000, Kombi 12.000, Geländewagen 18.000, Sportwagen 50.000 Glücksmünzen, Farbe frei wählbar. Autos fahren nur auf Straßen und Parkplätzen; die Ansicht zoomt beim schnellen Fahren heraus. Leertaste hupt.
+- **Autohaus:** Kleinwagen 9.000, Kombi 12.000, Geländewagen 18.000, Sportwagen 50.000 Glücksmünzen, Farbe frei wählbar. Autos fahren auf Straßen, Parkplätzen und Bürgersteigen (Laternen sind im Weg); die Ansicht zoomt beim schnellen Fahren heraus. Leertaste hupt.
 - **Wohnen:** Sechs Häuser mit rotem Schild sind zu verkaufen (12.000 bis 40.000). Jedes Haus gehört nur einem Spieler (Sammlung `ihomes` auf dem Server). Mit eigenem Haus landet man nach dem Scheunen-Wirbel vor der Haustür und kann dort schlafen.
 - Autos, Erfahrung und eigenes Haus stehen im persönlichen Spielstand unter `isl`. Andere Spieler sehen, wer gerade welches Auto fährt.
 - Auf der Insel gibt es nur die normale Sicht und die Karte, keine 3D-Sicht.
 - **Straßenlaternen:** Wer mit Schwung dagegen fährt, knickt sie um. Am nächsten Morgen (oder nach zwei Minuten) stehen sie wieder.
 - **Garagen-Bug:** Wer mit dem eigenen Auto langsam gegen ein Tor der Autowerkstatt fährt, steht in der dunklen Garage vor einem Zahlenschloss. Mit dem geheimen Code landet das Auto im Heimatdorf (`state.vcar`) und fährt dort überall, wo man laufen kann; im Dorf geht dabei nichts kaputt. Zurück auf die Insel holt man es im Autohaus.
 - **Verbrechen und Polizei:** Leute schlagen (N, auf dem Handy „Faust“), Fußgänger umfahren oder andere Autos rammen ist verboten. Das eigene Auto bleibt heil, die Autos der Bewohner bekommen Beulen, qualmen und sind nach drei Treffern Schrott. Ein Zeuge ruft sofort die Polizei, oben rechts stehen 1 bis 10 Totenköpfe (je schlimmer, desto mehr; einen Polizisten umfahren gibt mindestens 7). Streifenwagen jagen dich. Hält einer an, steigt ein Polizist aus, und erreicht er dich, ohne dass du ihn umfährst, wirst du festgenommen: Strafe (50 bis 6.000 Münzen) und ein paar Sekunden Zelle. Ab 7 Totenköpfen kommt fast die ganze Inselpolizei und die Polizisten sind schneller als du. Wer lange genug außer Sicht der Polizei bleibt (oder sich im eigenen Inselhaus versteckt), ist die Totenköpfe los. In der Polizeiwache neben dem Rathaus kann man sich stellen und zahlt dann nur die Strafe. Solange man gesucht wird, fährt die Fähre nicht. Die Polizei läuft nur im eigenen Browser; die anderen Spieler sehen deine Totenköpfe über deinem Namen.
+
+## Weihnachten und Umfrage
+
+- **Weihnachtsbaum:** Ab dem 24. Dezember (Zeit in Berlin, der Server entscheidet) steht unten in der Mitte des Marktplatzes im Heimatdorf ein großer Weihnachtsbaum. Darunter liegt für jeden Spieler, der je online war (jeder mit Spielstand unter `players`), ein Geschenk mit 10.000 Glücksmünzen. Öffnen kann es nur sein Besitzer, und nur einmal; der Server merkt sich das in `_server/xmas<Jahr>`. Der Baum steht bis zum 6. Januar. Wer sein Geschenk bis dahin nicht ausgepackt hat, findet es danach weiter auf dem Marktplatz. Zum Testen tut `DORF_XMAS_TODAY=JJJJ-MM-TT` so, als wäre heute dieser Tag.
+- **Umfrage:** In der Spezialwelt (Portalraum, dann durchs Portal) steht rechts neben dem Rennstrecken-Schild ein gelbes Schild „Umfrage“. Dort gibt man Wünsche und Kommentare ab (höchstens 400 Zeichen, 5 pro 10 Minuten). Sie liegen nur auf dem Server in `_server/wishes` und stehen auch im Server-Log. Jeder sieht seine eigenen; wer als Besitzer angemeldet ist (`?owner=…`), sieht am Schild alle und kann sie löschen.
 
 ## Geheimer Flughafen
 

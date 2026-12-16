@@ -174,6 +174,7 @@ function buildSpecialWorld() {
     act: openBetMachine,
   });
   m.objs.push({ k: 'racesign', x: 35, y: 11, w: 2, h: 1, solid: false });
+  m.objs.push(wishSignObj());
   for (const o of m.objs) if (o.solid) m.S[o.y * SPW + o.x] = 1;
   plMarkGround(m);
   m.objs.push({

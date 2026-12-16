@@ -107,6 +107,10 @@
     trade: (body) => request({ t: 'trade', ...body }),
     // Flugcode am geheimen Flughafen: der Server sagt nur ja oder nein
     checkFlightCode: (code) => request({ t: 'flycode', code }),
+    // Weihnachtsgeschenke: op 'info' oder 'open'; der Server merkt sich, wer seins schon aufgemacht hat
+    xmas: (op) => request({ t: 'xmas', op }),
+    // Umfrage: op 'add' (mit text), 'list' oder 'del' (nur Besitzer)
+    wish: (op, body) => request({ t: 'wish', op, ...(body || {}) }),
     onTrade: listen(tradeListeners), // null heißt: neu angemeldet, alle Angebote sind weg
     savePlayer(st) {
       if (!connected || !st) return;

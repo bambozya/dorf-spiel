@@ -484,6 +484,94 @@ function handleFlightCode(c, msg, res) {
   return res({ ok: true, valid: !!code && safeEqual(code, norm(CONFIG.flightCode)) });
 }
 
+// ---------- Weihnachten ----------
+// Ab dem 24. Dezember liegt für jeden Spieler, der je online war, ein Geschenk mit 10.000 Glücksmünzen
+// unter dem großen Baum auf dem Marktplatz. Öffnen kann es nur sein Besitzer, und nur einmal. Der Baum
+// steht bis zum 6. Januar; ein ungeöffnetes Geschenk bleibt danach liegen, bis zum nächsten Weihnachten.
+// DORF_XMAS_TODAY=JJJJ-MM-TT tut so, als wäre heute dieser Tag (nur zum Testen).
+const XMAS_COINS = 10000;
+const XMAS_FIRST = 2026;
+
+function berlinToday() {
+  const fake = /^(\d{4})-(\d{2})-(\d{2})$/.exec(process.env.DORF_XMAS_TODAY || '');
+  if (fake) return { y: +fake[1], m: +fake[2], d: +fake[3] };
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date()))
+    p[x.type] = x.value;
+  return { y: +p.year, m: +p.month, d: +p.day };
+}
+
+function xmasNow() {
+  const { y, m, d } = berlinToday();
+  const year = m === 12 && d >= 24 ? y : y - 1;
+  if (year < XMAS_FIRST) return { year: 0, tree: false };
+  return { year, tree: (m === 12 && d >= 24) || (m === 1 && d <= 6) };
+}
+
+function handleXmas(c, msg, res) {
+  const { year, tree } = xmasNow();
+  if (!year) return res({ ok: true, year: 0, tree: false, gifts: [], mine: false });
+  const key = 'xmas' + year;
+  const opened = store.get('_server', key) || {};
+  if (msg.op === 'open') {
+    if (opened[c.userId]) return res({ ok: false, error: 'Dein Geschenk hast du schon aufgemacht.' });
+    store.set('_server', key, { ...opened, [c.userId]: Date.now() });
+    console.log(`🎁 ${c.userId} öffnet sein Weihnachtsgeschenk ${year}`);
+    return res({ ok: true, coins: XMAS_COINS });
+  }
+  // Alle, die je online waren: wer einen gespeicherten Spielstand hat, dazu ich selbst
+  const ids = new Set(Object.keys(store.collections.players || {}));
+  ids.add(c.userId);
+  const gifts = [...ids]
+    .map((id) => {
+      const st = store.get('players', id);
+      const n = st && typeof st.name === 'string' && st.name.trim() ? st.name.trim().slice(0, 14) : 'Jemand';
+      return { n: id === c.userId && nameOf(c) !== 'Jemand' ? nameOf(c) : n, me: id === c.userId, open: !!opened[id] };
+    })
+    .sort((a, b) => (a.me ? -1 : b.me ? 1 : a.n.localeCompare(b.n, 'de')))
+    .slice(0, 80);
+  return res({ ok: true, year, tree, coins: XMAS_COINS, gifts, mine: !opened[c.userId] });
+}
+
+// ---------- Umfrage: Was soll noch ins Spiel? ----------
+// Wünsche liegen nur auf dem Server (_server/wishes). Jeder sieht seine eigenen, der Besitzer alle.
+const WISH_TEXT_MAX = 400;
+const WISH_KEEP = 2000;
+
+function handleWish(c, msg, res) {
+  const all = store.get('_server', 'wishes') || { list: [] };
+  const list = Array.isArray(all.list) ? all.list : [];
+  if (msg.op === 'add') {
+    const text =
+      typeof msg.text === 'string'
+        ? msg.text
+            .replace(/[\u0000-\u001f\u007f]/g, ' ')
+            .trim()
+            .slice(0, WISH_TEXT_MAX)
+        : '';
+    if (text.length < 3) return res({ ok: false, error: 'Schreib bitte ein bisschen mehr.' });
+    const now = Date.now();
+    c.wishTimes = (c.wishTimes || []).filter((t) => now - t < 10 * 60 * 1000);
+    if (c.wishTimes.length >= 5) return res({ ok: false, error: 'Danke! Warte ein paar Minuten bis zum nächsten Wunsch.' });
+    c.wishTimes.push(now);
+    const w = { id: now.toString(36) + crypto.randomBytes(3).toString('hex'), by: c.userId, n: nameOf(c), text, at: now };
+    store.set('_server', 'wishes', { list: [...list, w].slice(-WISH_KEEP) });
+    console.log(`💡 Wunsch von ${w.n}: ${text}`);
+    return res({ ok: true });
+  }
+  if (msg.op === 'del' && c.owner && typeof msg.id === 'string') {
+    store.set('_server', 'wishes', { list: list.filter((w) => w.id !== msg.id) });
+    return res({ ok: true });
+  }
+  const mine = c.owner ? list : list.filter((w) => w.by === c.userId);
+  return res({ ok: true, owner: c.owner, list: mine.slice(-300).map(({ by, ...w }) => ({ ...w, me: by === c.userId })) });
+}
+
 const validName = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 
 // Darf dieser Spieler das Dokument lesen oder schreiben?
@@ -547,6 +635,10 @@ function handleMessage(ws, c, raw, ip) {
       return handleTrade(ws, c, msg, res);
     case 'flycode':
       return handleFlightCode(c, msg, res);
+    case 'xmas':
+      return handleXmas(c, msg, res);
+    case 'wish':
+      return handleWish(c, msg, res);
     case 'ping':
       return res({ ok: true });
     default:

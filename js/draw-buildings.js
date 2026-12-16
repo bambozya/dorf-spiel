@@ -1472,6 +1472,7 @@ function world() {
     ]),
   );
   vcarDraw(c, D, vis);
+  xmasDraw(c, D, vis);
   if (!VCAR.drive)
   D.push([
     player.y + (GHOST ? 99 : (player.jz || 0) > 20 ? 3 : 0),

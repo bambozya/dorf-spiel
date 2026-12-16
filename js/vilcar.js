@@ -305,7 +305,7 @@ function vcarPresence(p) {
 function vcarAutohausHtml() {
   const c = vcar();
   if (!c) return '';
-  return `<div class="iscar"><span class="isdot" style="background:${c.col}"></span> <b>${ICARS[c.m].n}</b> <span class="keys">steht im Heimatdorf</span> <button data-vback="1">Zurückholen</button></div>`;
+  return `<div class="iscar vback"><span class="isdot" style="background:${c.col}"></span> <b>Dein ${ICARS[c.m].n} steht im Heimatdorf.</b><br><span class="keys">Ein Abschleppwagen bringt ihn auf den Parkplatz vor dem Autohaus.</span><br><button class="go" data-vback="1">Auto aus dem Heimatdorf zurückholen</button></div>`;
 }
 
 function vcarFetchBack() {

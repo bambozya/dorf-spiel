@@ -160,6 +160,7 @@ function interactions() {
   if (player.work) return [];
   const L = [];
   if (vcarInteractions(L)) return L;
+  xmasInteractions(L);
   if (player.mount) {
     L.push({ x: player.x, y: player.y, r: 99, text: 'Absteigen', act: dismount });
     return L;
@@ -895,6 +896,7 @@ function update(dt) {
   islandTick(dt);
   airportTick(dt);
   vcarTick(dt);
+  xmasTick(dt);
   flyTick(dt);
   if (!scene) CMDBACK = null; // wieder im Dorf: #disconnect muss niemanden mehr zurückbringen
   floats.forEach((f) => (f.t += dt));
